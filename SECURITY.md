@@ -21,12 +21,19 @@ Bildirimde şunları eklemen işi hızlandırır: etkilenen sürüm (APK/masaüs
 - Bildirimi **7 gün içinde** yanıtlamaya çalışıyoruz.
 - Düzeltme yayınlandığında, isteğine göre adını anarız ya da anonim kalırız.
 
+## Gizli bilgiler ve imzalama
+
+- İmzalama anahtarı (keystore) ve parolaları **depoda tutulmaz**; GitHub Actions sırlarında saklanır. Depoya anahtar, parola ya da `.jks`/`.keystore` dosyası eklemeyin.
+- Daha önce depoda bulunan eski güncelleme anahtarı herkese açık hâle geldiği için iptal edilmiş kabul edilir; sürümler yeni bir anahtarla imzalanır.
+- Depoya gömülü Firebase Web API anahtarı istemci tarafında herkese açıktır; erişim Firestore kurallarıyla korunur.
+
 ## Kapsam
 
 Kapsam içi:
 
 - Uygulama kodu (Kotlin / Compose Multiplatform) ve yerel veri saklama (`ots_data/`, `sync.json`).
 - Eşleşme (ortak ödev) senkronizasyonu ve **Firestore güvenlik kuralları** — ör. başka bir grubun verisini okuma/yazma, kural atlatma.
+- İmzalama ve güncelleme akışı — ör. imza doğrulamasını atlatma, sahte güncelleme APK'sı kabul ettirme.
 
 Kapsam dışı:
 

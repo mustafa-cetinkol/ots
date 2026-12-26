@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 /**
  * Skia (masaüstü) ile görseli küçültüp JPEG'e sıkıştırır.
- * iOS ve web sürümleri aynı Skia yardımcısını kullanır.
+ * Web sürümü de benzer Skia yardımcısını kullanır.
  */
 internal fun skiaCompressJpeg(bytes: ByteArray, maxDimension: Int, quality: Int): ByteArray? = try {
     val image = Image.makeFromEncoded(bytes)

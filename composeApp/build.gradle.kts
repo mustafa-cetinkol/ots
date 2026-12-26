@@ -8,6 +8,30 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// İmzalama bilgileri depoda tutulmaz. CI'da GitHub Actions sırları ortam
+// değişkeni olarak verilir; yerel sürüm derlemesi için Gradle özellikleri
+// kullanılabilir: -POTS_KEYSTORE_FILE=... -POTS_STORE_PASSWORD=... vb.
+val releaseKeystorePath: String? = listOfNotNull(
+    providers.environmentVariable("OTS_KEYSTORE_FILE").orNull,
+    providers.gradleProperty("OTS_KEYSTORE_FILE").orNull,
+).map { it.trim() }
+    .filter { it.isNotEmpty() }
+    .map { rootProject.file(it) }
+    .firstOrNull { it.isFile }
+    ?.absolutePath
+
+val releaseStorePassword: String? = providers.environmentVariable("OTS_STORE_PASSWORD").orNull
+    ?: providers.gradleProperty("OTS_STORE_PASSWORD").orNull
+val releaseKeyAlias: String? = providers.environmentVariable("OTS_KEY_ALIAS").orNull
+    ?: providers.gradleProperty("OTS_KEY_ALIAS").orNull
+val releaseKeyPassword: String? = providers.environmentVariable("OTS_KEY_PASSWORD").orNull
+    ?: providers.gradleProperty("OTS_KEY_PASSWORD").orNull
+
+val hasReleaseSigning: Boolean = releaseKeystorePath != null &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -18,17 +42,6 @@ kotlin {
     jvm("desktop") {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
-        }
-    }
-
-    listOf(
-        iosX64(),
-        iosArm64(),
-        iosSimulatorArm64(),
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "ComposeApp"
-            isStatic = true
         }
     }
 
@@ -45,7 +58,7 @@ kotlin {
         // Tüm uygulama kodu (veri, servisler, arayüz) ortak `commonMain` içindedir.
         // JVM'e özgü yardımcılar (OkHttp, SecureRandom) `jvmCommonMain` içinde
         // Android ve masaüstü tarafından paylaşılır; bildirim, fotoğraf seçici ve
-        // giriş noktaları ise platforma özeldir (androidMain / desktopMain / iosMain).
+        // giriş noktaları ise platforma özeldir (androidMain / desktopMain / wasmJsMain).
         val commonMain by getting {
             dependencies {
                 implementation(compose.runtime)
@@ -56,7 +69,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.datetime)
-                // Dosya işlemleri (Android, masaüstü ve iOS'ta ortak).
+                // Dosya işlemleri (Android, masaüstü ve web'de ortak).
                 implementation(libs.okio)
                 // QR kod üretme: saf Kotlin, tüm platformlarda ortak.
                 implementation(libs.qrcode.kotlin)
@@ -90,15 +103,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
             }
         }
-        val iosMain = maybeCreate("iosMain")
-        iosMain.dependsOn(commonMain)
-        iosMain.dependencies {
-            implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.darwin)
-        }
-        listOf("iosX64Main", "iosArm64Main", "iosSimulatorArm64Main").forEach { name ->
-            maybeCreate(name).dependsOn(iosMain)
-        }
         val wasmJsMain by getting {
             dependsOn(commonMain)
             dependencies {
@@ -131,8 +135,6 @@ android {
     sourceSets["main"].res.srcDirs("src/androidMain/res")
 
     compileOptions {
-        // java.time API'si eski Android sürümlerinde de çalışsın diye.
-        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -144,21 +146,22 @@ android {
     }
 
     signingConfigs {
-        // Güncelleme APK'larının mevcut kurulumun üzerine kurulabilmesi için
-        // tüm debug/CI derlemeleri sabit bir anahtarla imzalanır. Bu anahtar
-        // yalnızca herkese açık debug güncellemeleri içindir; mağaza sürümü
-        // için ayrı bir imzalama anahtarı kullanılmalıdır.
-        create("otsUpdate") {
-            storeFile = rootProject.file("signing/ots-ci-update.jks")
-            storePassword = "ots-ci-update"
-            keyAlias = "ots-ci"
-            keyPassword = "ots-ci-update"
+        // İmzalama anahtarı depoda tutulmaz; ortam değişkenleri ya da Gradle
+        // özellikleri (-POTS_KEYSTORE_FILE=...) üzerinden verilir. CI'da GitHub
+        // Actions sırları doldurulduğunda sürüm APK'sı bu anahtarla imzalanır.
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("otsUpdate")
+            // Varsayılan Android hata ayıklama anahtarı kullanılır.
         }
         release {
             // Play Store AAB'si için R8 küçültme ve kullanılmayan kaynakları atma.
@@ -168,8 +171,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Yerel/CI imzası; Play Store yüklemesi için ayrı yükleme anahtarı kullanılmalıdır.
-            signingConfig = signingConfigs.getByName("otsUpdate")
+            // Sürüm anahtarı tanımlıysa onunla imzalanır. Tanımlı değilse (ör.
+            // fork/PR derlemesi) R8 APK'sı debug anahtarıyla imzalanır; CI bu
+            // durumda GitHub Release yayınlamaz.
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
         }
     }
 
@@ -179,10 +184,6 @@ android {
             enableSplit = false
         }
     }
-}
-
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 compose.desktop {

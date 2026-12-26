@@ -467,8 +467,28 @@ class SyncService private constructor() {
         val code = groupCode ?: return
         try {
             authed { headers ->
+                var joinFallback = false
                 for (attempt in 0 until 4) {
                     val doc = fetchGroup(headers, code) ?: return@authed
+                    if (joinFallback) {
+                        // Güvenlik kuralları başka bir üyeyi listeden çıkarmaya izin
+                        // vermez; yeni hesap kimliği gruba kendisi katılır. Eski
+                        // kimlik üye listesinde kalabilir (güvenli biçimde silinemez).
+                        if (doc.members.contains(newUid)) return@authed
+                        if (doc.members.size >= maxMembers) {
+                            throw SyncException("Bu eşleşme dolu (en fazla $maxMembers kişi katılabilir).")
+                        }
+                        val joinedMembers = doc.members.toMutableList().apply { add(newUid) }
+                        val joinedNames = doc.names.toMutableMap().apply { put(newUid, effectiveName) }
+                        try {
+                            patchGroup(headers, code, doc.updateTime, members = joinedMembers, names = joinedNames)
+                            members = joinedNames
+                            return@authed
+                        } catch (e: HttpFailure) {
+                            if (isPreconditionFailed(e) && attempt < 3) continue
+                            throw e
+                        }
+                    }
                     val newMembers = doc.members.filter { it != oldUid }.toMutableList()
                     if (!newMembers.contains(newUid)) newMembers.add(newUid)
                     val newNames = doc.names.toMutableMap()
@@ -482,6 +502,10 @@ class SyncService private constructor() {
                         return@authed
                     } catch (e: HttpFailure) {
                         if (isPreconditionFailed(e) && attempt < 3) continue
+                        if (isPermissionDenied(e)) {
+                            joinFallback = true
+                            continue
+                        }
                         throw e
                     }
                 }
@@ -493,7 +517,7 @@ class SyncService private constructor() {
 
     /**
      * Hesaptan çıkıldığında oturumu anonime çevirir. Grupta kalınmışsa hesap kimliği
-     * üyelikten çıkarılır; bir sonraki senkronizasyon anonim kimliği gruba ekler.
+     * üyelikten çıkarılır (grup çıkışı normalde [leaveGroup] ile önceden yapılır).
      */
     suspend fun detachAccountSession() {
         val oldUid = uid
@@ -672,6 +696,7 @@ class SyncService private constructor() {
                         }
                         newMembers.add(currentUid)
                     }
+                    newNames.keys.retainAll(newMembers.toSet())
                     newNames[currentUid] = effectiveName
                     try {
                         patchGroup(headers, code, doc.updateTime, members = newMembers, names = newNames)
@@ -719,7 +744,11 @@ class SyncService private constructor() {
                         val newMembers = doc.members.filter { it != uid }
                         val newNames = doc.names.toMutableMap()
                         newNames.remove(uid)
+                        newNames.keys.retainAll(newMembers.toSet())
                         if (newMembers.isEmpty()) {
+                            // Grup silinince alt koleksiyondaki fotoğraflara erişim de
+                            // kalmayacağı için önce onları temizle.
+                            deleteOwnerPhotos(headers, "groups/$code")
                             deleteGroup(headers, code)
                         } else {
                             patchGroup(headers, code, doc.updateTime, members = newMembers, names = newNames)
@@ -891,13 +920,17 @@ class SyncService private constructor() {
             if (subjectsChangedLocally) customSubjects = mergedSubjects
 
             val currentUid = uid!!
+            if (!doc.members.contains(currentUid)) {
+                // Güvenlik kuralları üye olmayanın gruba yazmasına izin vermez ve
+                // istemci kendi kendine yeniden katılmaz; kullanıcı gruptan ayrılıp
+                // kodu yeniden girerse joinGroup ile katılabilir.
+                throw SyncException(
+                    "Bu eşleşmeye artık üye değilsin. Gruptan ayrılıp kodu yeniden girerek tekrar katılabilirsin.",
+                )
+            }
             val names = doc.names.toMutableMap()
             val newMembers = doc.members.toMutableList()
             var membershipDirty = false
-            if (!newMembers.contains(currentUid)) {
-                newMembers.add(currentUid)
-                membershipDirty = true
-            }
             if (names[currentUid] != effectiveName) {
                 names[currentUid] = effectiveName
                 membershipDirty = true
@@ -1082,6 +1115,36 @@ class SyncService private constructor() {
             if (isSafePhotoName(id)) out.add(id)
         }
         return out
+    }
+
+    /** Sahibin tüm bulut fotoğraflarını siler (grup silinmeden önce temizlik için). */
+    private suspend fun deleteOwnerPhotos(headers: Map<String, String>, ownerPath: String) {
+        var pageToken: String? = null
+        do {
+            val url = buildString {
+                append("$baseUrl/$ownerPath/photos?pageSize=300&mask.fieldPaths=updatedAt")
+                if (!pageToken.isNullOrEmpty()) append("&pageToken=${encodeQuery(pageToken!!)}")
+            }
+            val res = try {
+                firestore(headers, "GET", url)
+            } catch (e: HttpFailure) {
+                if (e.status == 403 || e.status == 404) return
+                throw e
+            }
+            val docs = res["documents"] as? JsonArray ?: return
+            for (el in docs) {
+                val obj = el as? JsonObject ?: continue
+                val docName = obj.stringOrNull("name") ?: continue
+                val id = docName.substringAfterLast('/')
+                if (!isSafePhotoName(id)) continue
+                try {
+                    firestore(headers, "DELETE", "$baseUrl/$ownerPath/photos/$id")
+                } catch (e: HttpFailure) {
+                    if (e.status != 404 && e.status != 403) throw e
+                }
+            }
+            pageToken = res.stringOrNull("nextPageToken")
+        } while (!pageToken.isNullOrEmpty())
     }
 
     private suspend fun downloadOwnerPhoto(ownerPath: String, name: String): Boolean {

@@ -24,9 +24,8 @@ class HttpTimeoutException(message: String) : Exception(message)
 class HttpNetworkException(message: String) : Exception(message)
 
 /**
- * HTTP istemcisi: JVM/Android'de OkHttp, iOS'ta NSURLSession (Ktor Darwin),
- * web'de fetch (Ktor JS). Askıya alan bir API'dir; çağıran taraf uygun
- * dispatcher'da çalıştırmalıdır.
+ * HTTP istemcisi: JVM/Android'de OkHttp, web'de fetch (Ktor JS). Askıya alan
+ * bir API'dir; çağıran taraf uygun dispatcher'da çalıştırmalıdır.
  */
 expect class OtsHttpClient() {
     suspend fun execute(

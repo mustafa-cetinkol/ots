@@ -38,19 +38,17 @@ private const val ACTION_DAILY_SUMMARY = "com.example.proje.DAILY_SUMMARY"
 private const val ACTION_SNOOZE = "com.example.proje.SNOOZE"
 
 private fun createChannel(ctx: Context) {
-    if (Build.VERSION.SDK_INT >= 26) {
-        val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = "Ödev teslim tarihi yaklaştığında gönderilen hatırlatıcılar"
-                enableVibration(true)
-            }
-            manager.createNotificationChannel(channel)
+    val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "Ödev teslim tarihi yaklaştığında gönderilen hatırlatıcılar"
+            enableVibration(true)
         }
+        manager.createNotificationChannel(channel)
     }
 }
 
@@ -60,8 +58,7 @@ private fun hasNotificationPermission(ctx: Context): Boolean =
 
 private fun appLaunchIntent(ctx: Context, requestCode: Int): PendingIntent? {
     val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return null
-    var flags = PendingIntent.FLAG_UPDATE_CURRENT
-    if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     return PendingIntent.getActivity(ctx, requestCode, launch, flags)
 }
 
@@ -73,11 +70,7 @@ object AndroidNotificationScheduler : NotificationScheduler {
 
     private fun alarmManager(ctx: Context) = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    private fun immutableFlag(): Int {
-        var flags = PendingIntent.FLAG_UPDATE_CURRENT
-        if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
-        return flags
-    }
+    private fun immutableFlag(): Int = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
     private fun pendingIntent(
         ctx: Context,
@@ -323,8 +316,7 @@ class DailySummaryReceiver : BroadcastReceiver() {
                 val nextIntent = Intent(context, DailySummaryReceiver::class.java).apply {
                     action = ACTION_DAILY_SUMMARY
                 }
-                var flags = PendingIntent.FLAG_UPDATE_CURRENT
-                if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 val pi = PendingIntent.getBroadcast(context, DAILY_SUMMARY_ID, nextIntent, flags)
                 am.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,

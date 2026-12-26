@@ -65,7 +65,7 @@ jobs:
             if [ "$BUMPED" = "true" ]; then
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add composeApp/build.gradle.kts composeApp/src/commonMain/kotlin/com/example/proje/AppConstants.kt iosApp/project.yml
+              git add composeApp/build.gradle.kts composeApp/src/commonMain/kotlin/com/example/proje/AppConstants.kt
               git commit -m "Sürüm ${VERSION_NAME} (versionCode ${VERSION_CODE}) [skip ci]"
               git push origin "HEAD:${GITHUB_REF_NAME}"
             else
@@ -85,7 +85,35 @@ jobs:
           fi
           echo "Hazırlanan sürüm: ${VERSION_NAME:-?} (versionCode ${VERSION_CODE:-?})"
 
+      - name: İmzalama anahtarını hazırla
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.OTS_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.OTS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.OTS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.OTS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/ots-release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            {
+              echo "configured=true"
+              echo "keystore_path=$KEYSTORE_PATH"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Sürüm imzalama sırları (OTS_KEYSTORE_BASE64, OTS_KEYSTORE_PASSWORD, OTS_KEY_ALIAS, OTS_KEY_PASSWORD) tanımlı değil; R8 APK'sı hata ayıklama anahtarıyla imzalanacak ve GitHub Release yayınlanmayacak."
+          fi
+
       - name: Masaüstü testleri ve Android APK derlemeleri (debug + R8 sürüm)
+        env:
+          OTS_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_path }}
+          OTS_STORE_PASSWORD: ${{ secrets.OTS_KEYSTORE_PASSWORD }}
+          OTS_KEY_ALIAS: ${{ secrets.OTS_KEY_ALIAS }}
+          OTS_KEY_PASSWORD: ${{ secrets.OTS_KEY_PASSWORD }}
         run: |
           # Sürüm adımındaki git reset --hard gradlew'in çalıştırma iznini sıfırlayabilir.
           chmod +x ./gradlew
@@ -114,7 +142,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: APK'yı sürüm için hazırla
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.signing.outputs.configured == 'true'
         shell: bash
         env:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
@@ -130,7 +158,7 @@ jobs:
           ls -lh dist
 
       - name: GitHub Release oluştur (vSürüm)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.signing.outputs.configured == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,7 +187,7 @@ jobs:
             "" \
             "- Android'e kurmak için aşağıdaki APK dosyasını indir." \
             "- Uygulama içi güncelleme ekranı bu sürümü kararlı (pre-release olmayan) en son sürüm olarak görür; APK'yı doğrudan indirip kurulum ekranını açabilir." \
-            "- Not: APK sabit güncelleme anahtarıyla imzalanmıştır; farklı imzayla kurulu bir sürümün üzerine doğrudan kurulamazsa önce kaldırman gerekir." \
+            "- Not: APK, GitHub Actions sırlarında saklanan sürüm anahtarıyla imzalanmıştır; anahtar depoda tutulmaz. Farklı imzayla kurulu bir sürümün üzerine doğrudan kurulamazsa önce kaldırman gerekir." \
             "- İş akışı kaydı: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "v${VERSION_NAME} release'i zaten var; APK ve notlar güncelleniyor."
@@ -172,47 +200,6 @@ jobs:
               --title "$TITLE" \
               --notes "$NOTES"
           fi
-
-  ios:
-    name: iOS framework ve Xcode derlemesi
-    # GitHub'ın barındırılan macOS runner'ları bu depoda kuyruktan alınamadığı için
-    # otomatik PR/push kontrolleri iOS işi yüzünden kırmızı görünmesin: iOS derlemesi
-    # yalnızca elle tetiklendiğinde (workflow_dispatch) çalışır ve bloklamaz.
-    if: github.repository == 'mustafa-cetinkol/ots' && github.event_name == 'workflow_dispatch'
-    continue-on-error: true
-    runs-on: macos-latest
-    steps:
-      - name: Depoyu çek
-        uses: actions/checkout@v7
-
-      - name: JDK 17 kur
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-
-      - name: Kotlin/Native önbelleği
-        uses: actions/cache@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-
-      - name: iOS framework'lerini derle
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkDebugFrameworkIosArm64 --console=plain --stacktrace
-
-      - name: XcodeGen kur
-        run: command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-
-      - name: Xcode projesini üret ve simülatör derlemesi yap
-        run: |
-          cd iosApp
-          xcodegen generate
-          xcodebuild -project OTS.xcodeproj -scheme OTS -sdk iphonesimulator \
-            -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
 
   web:
     name: Web (PWA) derlemesi
@@ -241,7 +228,7 @@ jobs:
   deploy-web:
     name: Web (PWA) GitHub Pages'e yayınla
     needs: web
-    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/web-pwa')) || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       pages: write

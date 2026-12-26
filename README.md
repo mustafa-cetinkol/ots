@@ -2,7 +2,7 @@
 
 Günlük ödevlerini ve notlarını takip etmek, teslim tarihini kaçırmamak ve arkadaşlarınla ortak ödev eklemek için geliştirilmiş bir **Kotlin / Compose Multiplatform** uygulaması.
 
-Android telefon ve Windows bilgisayarda aynı kod tabanıyla çalışır.
+**Android 10 (API 29) ve sonrası** telefonlarda, Windows/masaüstü bilgisayarda ve web tarayıcısında (PWA) aynı kod tabanıyla çalışır.
 
 ## Özellikler
 
@@ -30,14 +30,14 @@ Android telefon ve Windows bilgisayarda aynı kod tabanıyla çalışır.
 
 ## Teknolojiler
 
-- Kotlin 2.1 + Compose Multiplatform (Android, Desktop/JVM, iOS ve Web/WasmJS) - Material 3 arayüz
+- Kotlin 2.1 + Compose Multiplatform (Android, Desktop/JVM ve Web/WasmJS) - Material 3 arayüz
 - kotlinx.serialization - JSON veri saklama ve senkronizasyon biçimi
-- OkHttp (Android/masaüstü) ve Ktor (iOS/Web) - Firebase REST API üzerinden eşleşme senkronizasyonu, hesap yedeklemesi (Firebase Authentication + Cloud Firestore) ve GitHub Releases API üzerinden uygulama içi güncelleme denetimi/indirme
-- GitHub Actions - her push/PR'da masaüstü testleri, Android debug ve R8 ile karıştırılmış sürüm derlemesi, iOS derlemesi ve Web (PWA) derlemesi; `main` dalına her push'ta sürüm otomatik ilerletilip kararlı, R8 ile küçültülmüş/karıştırılmış APK yayınlanır ve web sürümü GitHub Pages'e yayınlanır
+- OkHttp (Android/masaüstü) ve Ktor (Web) - Firebase REST API üzerinden eşleşme senkronizasyonu, hesap yedeklemesi (Firebase Authentication + Cloud Firestore) ve GitHub Releases API üzerinden uygulama içi güncelleme denetimi/indirme
+- GitHub Actions - her push/PR'da masaüstü testleri, Android debug ve R8 ile karıştırılmış sürüm derlemesi ve Web (PWA) derlemesi; `main` dalına her push'ta sürüm otomatik ilerletilip kararlı, R8 ile küçültülmüş/karıştırılmış APK yayınlanır ve web sürümü GitHub Pages'e yayınlanır
 - Android: AlarmManager + NotificationManager (yerel bildirimler, günlük özet, erteleme), AppWidget (ana ekran widget'ı), ActivityResult (galeri/kamera, dosya seçme/kaydetme, konuşma tanıma), ML Kit metin tanıma, ZXing (QR kod üretme/okuma), FileProvider (fotoğraf ve güncelleme APK'sı)
 - Masaüstü: Swing/JFileChooser (fotoğraf/QR resmi seçimi), AWT panosu, Desktop.browse
 
-Uygulama kodu büyük ölçüde ortak `commonMain` altındadır; platforma özel kısımlar `jvmCommonMain` (Android + masaüstü), `androidMain`, `desktopMain`, `iosMain` ve `wasmJsMain` (web/PWA) altında tutulur.
+Uygulama kodu büyük ölçüde ortak `commonMain` altındadır; platforma özel kısımlar `jvmCommonMain` (Android + masaüstü), `androidMain`, `desktopMain` ve `wasmJsMain` (web/PWA) altında tutulur.
 
 ## Eşleşme (Firebase) yapılandırması
 
@@ -64,68 +64,20 @@ Proje şu bileşenlerle yapılandırılmalıdır:
 
 - **Authentication:** Anonymous (anonim) ve **Email/Password** (e-posta/şifre) oturum açma etkin.
 - **Cloud Firestore** veritabanı `eur3` (Avrupa) konumunda, Spark (ücretsiz) planında.
-- Güvenlik kuralları yalnızca oturum açmış kullanıcıların, 6 karakterli geçerli bir grup koduna karşılık gelen `groups/{code}` belgelerini okumasına/yazmasına izin verir; belge alanları ve boyutu sınırlıdır. `users/{uid}` belgesini ise yalnızca o kullanıcı okuyabilir/yazabilir.
+- Güvenlik kuralları oturum açmış kullanıcıların 6 karakterli geçerli bir grup koduyla `groups/{code}` belgesini okumasına (koda katılabilmek için) izin verir; **yazma, güncelleme, silme ve grup fotoğrafları yalnızca grubun üye listesindeki kullanıcılara açıktır**. Üye listesi yalnızca kişinin kendi uid'sini eklemesi (katılma) ya da çıkarması (ayrılma) biçiminde değişebilir; grubu yalnızca son kalan üye silebilir. `users/{uid}` belgesini ve kişisel fotoğraflarını ise yalnızca o kullanıcı okuyabilir/yazabilir. Alan adları ve boyutlar sınırlıdır.
 
-Sabit proje bilgileri `composeApp/src/jvmCommonMain/kotlin/com/example/proje/AppConstants.kt` dosyasındaki `kFirebaseProjectId` ve `kFirebaseApiKey` değerlerinde tutulur. Uygulama içindeki ayrıntılı kurulum rehberi, gömülü yapılandırma olmayan derlemelerde **Eşleşme** sekmesinde görünür.
+Sabit proje bilgileri `composeApp/src/commonMain/kotlin/com/example/proje/AppConstants.kt` dosyasındaki `kFirebaseProjectId` ve `kFirebaseApiKey` değerlerinde tutulur. Uygulama içindeki ayrıntılı kurulum rehberi, gömülü yapılandırma olmayan derlemelerde **Eşleşme** sekmesinde görünür.
 
-Firestore güvenlik kuralları:
+Firestore güvenlik kuralları `firestore.rules` dosyasında tutulur (grup üyeliği denetimi, fotoğraf alt koleksiyonları ve kullanıcı belgesi dahil). Kısa özet:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /groups/{code} {
-      allow read: if request.auth != null && code.matches('^[A-Z2-9]{6}$');
-      allow create, update: if request.auth != null
-        && code.matches('^[A-Z2-9]{6}$')
-        && request.resource.data.keys().hasOnly(['members', 'names', 'itemsJson', 'subjects', 'scheduleJson'])
-        && request.resource.data.members is list
-        && request.resource.data.members.size() <= 10
-        && request.resource.data.names is map
-        && request.resource.data.names.size() <= 10
-        && request.resource.data.itemsJson is string
-        && request.resource.data.itemsJson.size() <= 500000
-        && (!('subjects' in request.resource.data)
-            || (request.resource.data.subjects is list
-                && request.resource.data.subjects.size() <= 100))
-        && (!('scheduleJson' in request.resource.data)
-            || (request.resource.data.scheduleJson is string
-                && request.resource.data.scheduleJson.size() <= 200000));
-      allow delete: if request.auth != null;
-    }
-
-    // Kullanıcı hesabı: kişisel ödev yedeği, ad, eşleşme grubu kodu ve grup dersleri.
-    // Her kullanıcı yalnızca kendi belgesini okuyabilir/yazabilir.
-    match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly([
-          'backupJson', 'displayName', 'groupCode', 'customSubjects', 'email', 'updatedAt'
-        ])
-        && request.resource.data.backupJson is string
-        && request.resource.data.backupJson.size() <= 700000
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 60
-        && request.resource.data.groupCode is string
-        && (request.resource.data.groupCode == ''
-            || request.resource.data.groupCode.matches('^[A-Z2-9]{6}$'))
-        && request.resource.data.customSubjects is list
-        && request.resource.data.customSubjects.size() <= 100
-        && request.resource.data.email is string
-        && request.resource.data.email.size() <= 120
-        && request.resource.data.updatedAt is string
-        && request.resource.data.updatedAt.size() <= 40;
-      allow delete: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+- `groups/{code}`: Okuma oturum açmış herkese açıktır (koda katılmak için). Oluşturma yalnızca kendini ilk üye olarak yazan kullanıcıya; güncelleme üyelere (üye listesi değiştirilemez, yalnızca kendini ekleme/çıkarma) ve silme yalnızca son kalan üyeye açıktır.
+- `groups/{code}/photos/{ad}`: Yalnızca grubun üyeleri okur/yazar/siler.
+- `users/{uid}` ve `users/{uid}/photos/{ad}`: Yalnızca belge sahibi okur/yazar/siler.
 
 Yeni Firebase projesi, README'deki "Sıfırdan Firebase kurulumu" adımlarıyla oluşturulur; Proje ID ve Web API anahtarı `AppConstants.kt` içine yazılır (ya da **Eşleşme** sekmesindeki kurulum ekranından girilir). Hesap özelliği için:
 
 1. **Authentication → Sign-in method → Email/Password → Enable** (Anonymous açık kalmalı).
-2. **Firestore Database → Rules** ekranına yukarıdaki güncel kuralları (users bölümü dahil) yapıştırıp **Publish** et (ya da yetkili hesapla `firebase deploy --only firestore:rules`).
+2. **Firestore Database → Rules** ekranına `firestore.rules` dosyasının güncel içeriğini yapıştırıp **Publish** et (ya da yetkili hesapla `firebase deploy --only firestore:rules`).
 
 ## Hesap ve bulut yedekleme
 
@@ -136,7 +88,7 @@ Eşleşme sekmesinin üstündeki hesap kartından e-posta ve şifreyle hesap olu
 - Kullanıcının adı, eşleşme grubu kodu ve gruba özel dersler hesaba yazılır. Başka bir cihazda ya da yeniden kurulumdan sonra giriş yapıldığında ödevler geri yüklenir, eşleşme grubuna otomatik katılınır ve grup ödevleri eşleşme senkronizasyonuyla tekrar çekilir.
 - Tokenlar `sync.json` içinde, hesap bilgisi ve silme kayıtları `account.json` içinde tutulur; şifre cihazda saklanmaz.
 - "Çıkış yap" kişisel ödevleri silmez; bir eşleşme grubundaysan çıkıştan önce gruptan ayrılır (ortak ödevler bu cihazdan silinir, arkadaşların etkilenmez) ve oturum anonime döner. Çıkıştan hemen önce bekleyen yerel değişiklikler buluta yedeklenmeye çalışılır.
-- Fotoğraflar da hesabınla eşitlenir: her fotoğraf sıkıştırılmış JPEG olarak `users/{uid}/photos/{ad}` alt koleksiyonuna yüklenir; başka cihazda aynı hesapla giriş yapınca indirilir. Yükleme için güncel `firestore.rules` içindeki `users/{uid}/photos` kuralının Firebase Konsolu'ndan yayınlanmış olması gerekir.
+- Fotoğraflar da hesabınla eşitlenir: her fotoğraf sıkıştırılmış JPEG olarak `users/{uid}/photos/{ad}` alt koleksiyonuna yüklenir; başka cihazda aynı hesapla giriş yapınca indirilir. Yükleme için `firestore.rules` dosyasının güncel sürümünün Firebase Konsolu'ndan yayınlanmış olması gerekir.
 - Firestore kurallarına `users/{uid}` bölümü eklenmemişse veya Email/Password kapalıysa hesap kartı Türkçe açıklayıcı hata gösterir.
 
 ## Güncelleme ve yayın otomasyonu
@@ -146,7 +98,7 @@ Uygulama içi güncelleme ekranı GitHub Releases API'sindeki en son **kararlı*
 Sürüm bilgileri şu iki dosyada tutulur ve iş akışı tarafından otomatik güncellenir:
 
 - `composeApp/build.gradle.kts`: `versionCode`, `versionName` ve masaüstü `packageVersion`
-- `composeApp/src/jvmCommonMain/kotlin/com/example/proje/AppConstants.kt`: `kAppVersionCode`, `kAppVersionName`
+- `composeApp/src/commonMain/kotlin/com/example/proje/AppConstants.kt`: `kAppVersionCode`, `kAppVersionName`
 
 `.github/workflows/build.yml` iş akışı:
 
@@ -158,42 +110,10 @@ Sürüm bilgileri şu iki dosyada tutulur ve iş akışı tarafından otomatik g
   - Kaynak sürüm elle en son sürümden ileriye yükseltilmişse (örn. `1.0.4` > `v1.0.2`) sürüm değiştirilmez.
 - Ardından testler, Android debug derlemesi ve Android sürüm (release) derlemesi güncel sürümle çalışır; başarılıysa `v<versionName>` etiketiyle **kararlı (pre-release olmayan)** GitHub Release oluşturulur ve `OTS-<versionName>-release.apk` eklenir. Aynı sürüm etiketi zaten varsa APK ve sürüm notları güncellenir.
 - Yayınlanan APK `assembleRelease` ile üretilir: R8 **küçültme, kaynak daraltma, optimizasyon, sınıf/metot adı karıştırma, tek kısa pakete taşıma** (`repackageclasses`) ve kaynak dosya adı gizleme uygulanır; `debuggable` kapalıdır. Böylece APK'nın tersine mühendislikle açılması ve okunması önemli ölçüde zorlaştırılır. İlgili kurallar `composeApp/proguard-rules.pro` içindedir; yalnızca `AndroidManifest` üzerinden yansımayla oluşturulan giriş bileşenleri korunur.
-- Kararlı release'ler uygulama içi güncelleme ekranında (`/releases/latest`) görünür; Android'de yeni APK indirilip kurulum ekranı açılabilir. Güncelleme ekranı APK seçerken adında `release` geçen dosyayı önceliklendirir; eski sürümler yeni APK'ya sorunsuz geçer.
-- Tüm CI APK'ları (debug ve release) `signing/ots-ci-update.jks` içindeki sabit güncelleme anahtarıyla imzalanır; böylece yeni sürüm eskisinin üzerine doğrudan kurulabilir. Bu anahtar yalnızca herkese açık güncellemeler içindir, mağaza sürümü için kullanılmamalıdır.
-- Sabit imzalı ilk sürümden önce farklı bir debug anahtarıyla kurulmuş bir APK varsa Android "Uygulama yüklenmedi" der; uygulamayı bir kez kaldırıp yeni APK'yı kurmak gerekir. Sonraki güncellemeler doğrudan yüklenir. Uygulama içi güncelleme ekranı imza uyuşmazlığını önceden denetleyip açıklayıcı bir mesaj gösterir.
-
-### PR'ların otomatik birleştirilmesi
-
-`.github/workflows/auto-merge.yml` iş akışı, `ege-kilavuz` hesabının `ege-kilavuz/ots` fork'undan `main` dalına açtığı PR'ları insan onayı beklemeden otomatik birleştirir:
-
-- `Derleme, Sürüm ve Yayın` iş akışı bir PR için **başarıyla** tamamlandığında tetiklenir (`workflow_run`).
-- Yalnızca şu koşulları sağlayan PR'lar birleştirilir: yazar `ege-kilavuz`, kaynak depo `ege-kilavuz/ots`, hedef dal `main`, PR açık ve taslak değil, çakışma yok ve tüm kontroller başarılı (ya da atlanmış).
-- Kontrol başarısızsa, PR başka biri tarafından açıldıysa ya da başka bir depodan geldiyse iş akışı hiçbir şey yapmaz; bu PR'lar eskisi gibi insan incelemesi bekler.
-- Fork PR'larında GitHub çalışma kaydında PR numarası boş geldiği için PR, baş commit SHA'sı (yedek olarak fork'taki kaynak dal adı) üzerinden açık PR'lar arasından bulunur.
-- Birleştirme `squash` yöntemiyle yapılır. `GITHUB_TOKEN` ile yapılan birleştirmenin `push` iş akışını tetiklememesi nedeniyle iş akışı, birleştirmeden hemen sonra `Derleme, Sürüm ve Yayın` iş akışını `workflow_dispatch` ile kendisi başlatır; böylece sürüm artırma ve APK yayını otomatik merge sonrasında da çalışır. `workflow_dispatch` ile bir PR numarası verilerek elle de tetiklenebilir.
-
-## iOS
-
-Uygulama Compose Multiplatform ile Android, masaüstü (Windows/macOS/Linux) ve iOS'ta
-aynı `commonMain` kod tabanından derlenir.
-
-```bash
-# iOS framework'lerini derle (macOS + Xcode gerekir)
-./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
-./gradlew :composeApp:linkDebugFrameworkIosArm64
-
-# Xcode projesini üret ve aç (XcodeGen gerekir: brew install xcodegen)
-cd iosApp
-xcodegen generate
-open OTS.xcodeproj
-```
-
-`iosApp/` klasörü SwiftUI sarmalayıcıyı, `project.yml` XcodeGen tanımını ve izin
-metinlerini içerir. CI'daki `ios` işi macOS runner'da framework'leri ve simülatör
-derlemesini doğrular; GitHub'ın barındırılan macOS runner'ları bu depoda kuyruktan
-alınamadığı için `ios` işi otomatik PR/push kontrollerinde atlanır ve yalnızca elle
-tetiklendiğinde (`workflow_dispatch`) çalışır (bloklamaz). iOS'ta APK güncellemesi yoktur; hesap/eşleşme senkronizasyonu
-ve tüm ödev özellikleri ortaktır.
+- Kararlı release'ler uygulama içi güncelleme ekranında (`/releases/latest`) görünür; Android'de yeni APK indirilip kurulum ekranı açılabilir. Güncelleme ekranı APK seçerken adında `release` geçen dosyayı önceliklendirir; aynı anahtarla imzalanmış eski sürümler yeni APK'ya doğrudan güncellenebilir.
+- **İmzalama anahtarı depoda tutulmaz.** Sürüm APK'sı CI'da GitHub Actions sırlarıyla imzalanır: `OTS_KEYSTORE_BASE64` (base64 keystore dosyası), `OTS_KEYSTORE_PASSWORD`, `OTS_KEY_ALIAS`, `OTS_KEY_PASSWORD`. Bu sırlar tanımlı değilse CI R8 APK'sını hata ayıklama anahtarıyla derler ve GitHub Release **yayınlamaz**; PR/fork derlemeleri böyle çalışır. Yerel sürüm derlemesi için Gradle özellikleri kullanılabilir: `-POTS_KEYSTORE_FILE=<yol> -POTS_STORE_PASSWORD=<şifre> -POTS_KEY_ALIAS=<alias> -POTS_KEY_PASSWORD=<şifre>`.
+- Anahtar daha önce herkese açık depoda bulunduğu için **eski güncelleme anahtarı iptal edilmiş sayılmalıdır**: yeni bir keystore üretilip yukarıdaki sırlara yüklenmeli, eski anahtarla imzalanmış kurulumlar bir kez kaldırılıp yeni APK kurulmalıdır. Sonraki güncellemeler doğrudan yüklenir. Uygulama içi güncelleme ekranı imza uyuşmazlığını önceden denetleyip açıklayıcı bir mesaj gösterir.
+- PR'lar sahip incelemesi ve manuel birleştirme ile `main` dalına alınır; otomatik birleştirme iş akışı kaldırılmıştır.
 
 ## Web (PWA)
 
@@ -207,7 +127,7 @@ Uygulama aynı `commonMain` kodundan tarayıcı için de derlenir
 
 Çıktı `composeApp/build/dist/wasmJs/productionExecutable` altındadır. CI bu paketi GitHub Pages'e yayınlar:
 `main` dalına her push sonrası ana depo için `https://mustafa-cetinkol.github.io/ots/`, fork'un `main`
-(ya da `web-pwa`) dalına push sonrası `https://ege-kilavuz.github.io/ots/` adresinde yayınlanır
+dalına push sonrası `https://ege-kilavuz.github.io/ots/` adresinde yayınlanır
 (Pages kaynağı **Settings → Pages → Source: GitHub Actions** olmalıdır; fork'ta bu ayar yapılmıştır).
 Telefonda ya da bilgisayarda bu adres açılınca tarayıcı menüsünden
 **"Uygulamayı yükle" / "Ana ekrana ekle"** ile uygulama gibi kurulabilir.
@@ -238,7 +158,7 @@ Gradle 8.14.3 için JDK 21 gerekir (`JAVA_HOME` JDK 21 klasörüne ayarlanmalı 
 
 ## Veri saklama
 
-Ödevler ve fotoğraflar cihazın belge klasörü altında `ots_data/` içinde tutulur (Android: uygulamanın kendi veri klasörü, Windows: `Belgeler\ots_data`, iOS: uygulamanın Belgeler klasörü, Web: tarayıcı `localStorage`). Eşleşme ayarları aynı klasördeki `sync.json`, güncelleme kaynağı `update.json`, indirilen güncellemeler `updates/` klasöründe, haftalık ders programı `schedule.json` dosyasında saklanır. Eklenen fotoğraflar tüm platformlarda sıkıştırılmış JPEG olarak saklanır ve hesap/eşleşme üzerinden diğer cihazlara eşitlenir.
+Ödevler ve fotoğraflar cihazın belge klasörü altında `ots_data/` içinde tutulur (Android: uygulamanın kendi veri klasörü, Windows: `Belgeler\ots_data`, Web: tarayıcı `localStorage`). Android'de sistem yedeği (`allowBackup`) kapalıdır; yedekleme hesap/eşleşme senkronizasyonuyla yapılır. Eşleşme ayarları aynı klasördeki `sync.json`, güncelleme kaynağı `update.json`, indirilen güncellemeler `updates/` klasöründe, haftalık ders programı `schedule.json` dosyasında saklanır. Eklenen fotoğraflar tüm platformlarda sıkıştırılmış JPEG olarak saklanır ve hesap/eşleşme üzerinden diğer cihazlara eşitlenir.
 
 ## Lisans
 

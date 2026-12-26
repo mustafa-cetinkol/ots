@@ -24,7 +24,6 @@ import sys
 
 GRADLE_REL = "composeApp/build.gradle.kts"
 CONSTANTS_REL = "composeApp/src/commonMain/kotlin/com/example/proje/AppConstants.kt"
-IOS_PROJECT_REL = "iosApp/project.yml"
 
 VERSION_RE = re.compile(r"^[vV]?(\d+(?:\.\d+)*)")
 
@@ -136,24 +135,6 @@ def main() -> None:
         )
         gradle_path.write_text(gradle, encoding="utf-8")
         constants_path.write_text(constants, encoding="utf-8")
-        ios_project_path = root / IOS_PROJECT_REL
-        if ios_project_path.exists():
-            ios_project = ios_project_path.read_text(encoding="utf-8")
-            ios_project = replace_once(
-                r'(CFBundleShortVersionString:\s*)"[^"]*"',
-                rf'\g<1>"{new_name}"',
-                ios_project,
-                "CFBundleShortVersionString",
-                IOS_PROJECT_REL,
-            )
-            ios_project = replace_once(
-                r'(CFBundleVersion:\s*)"[^"]*"',
-                rf'\g<1>"{new_code}"',
-                ios_project,
-                "CFBundleVersion",
-                IOS_PROJECT_REL,
-            )
-            ios_project_path.write_text(ios_project, encoding="utf-8")
         bumped = True
 
     print(

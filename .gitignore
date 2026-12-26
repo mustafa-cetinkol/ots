@@ -21,3 +21,6 @@ kotlin-js-store/
 *.apk
 *.aab
 *.keystore
+*.jks
+*.p12
+signing/

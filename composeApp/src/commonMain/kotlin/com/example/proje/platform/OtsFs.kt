@@ -2,7 +2,7 @@ package com.example.proje.platform
 
 /**
  * Platforma özel dosya sistemi işlemleri.
- * JVM/Android ve iOS'ta okio, web'de tarayıcı depolaması (localStorage) kullanılır.
+ * JVM/Android'de okio, web'de tarayıcı depolaması (localStorage) kullanılır.
  */
 internal expect fun otsFsExists(path: String): Boolean
 

@@ -1,7 +1,7 @@
 package com.example.proje.platform
 
 /**
- * Platformdan bağımsız dosya yolu (Android, masaüstü, iOS ve web).
+ * Platformdan bağımsız dosya yolu (Android, masaüstü ve web).
  *
  * Dosya işlemleri platforma özel [OtsFs] arka ucu üzerinden yapılır; tüm
  * platformlarda aynı davranır.

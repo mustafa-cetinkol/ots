@@ -3,7 +3,7 @@ package com.example.proje.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 
-/** Cihazın veri klasörü (Android: filesDir/ots_data, masaüstü: Belgeler/ots_data, iOS: Belgeler/ots_data). */
+/** Cihazın veri klasörü (Android: filesDir/ots_data, masaüstü: Belgeler/ots_data, web: localStorage). */
 object AppPaths {
     private var customRoot: OtsFile? = null
 
@@ -30,7 +30,7 @@ expect fun platformDefaultDataRootPath(): String
 /** Kriptografik olarak güvenli olması beklenen 0..bound-1 arası rastgele sayı. */
 expect fun secureRandomInt(bound: Int): Int
 
-/** Yerel bildirim planlayıcı; Android'de AlarmManager, iOS'ta UNUserNotificationCenter, masaüstünde bildirim yok. */
+/** Yerel bildirim planlayıcı; Android'de AlarmManager, masaüstü ve web'de bildirim yok. */
 interface NotificationScheduler {
     fun init()
     fun cancelAll()
@@ -71,7 +71,7 @@ expect fun loadImageBitmap(file: OtsFile): ImageBitmap?
 /** Panoya metin kopyalar. */
 expect fun copyToClipboard(text: String)
 
-/** Platformda APK indirip kurabilir mi (Android'de true, masaüstü/iOS'ta false)? */
+/** Platformda APK indirip kurabilir mi (Android'de true, masaüstü/web'de false)? */
 val supportsApkInstall: Boolean get() = isAndroidPlatform()
 
 expect fun isAndroidPlatform(): Boolean
@@ -104,7 +104,7 @@ interface TextImportLauncher {
 @Composable
 expect fun rememberTextImportLauncher(onPicked: (String?) -> Unit): TextImportLauncher
 
-/** Sesle metin girişi başlatıcı (Android'de konuşma tanıma, masaüstü/iOS'ta yok). */
+/** Sesle metin girişi başlatıcı (Android'de konuşma tanıma, masaüstü/web'de yok). */
 interface SpeechInputLauncher {
     val isAvailable: Boolean
     fun start()
@@ -113,10 +113,10 @@ interface SpeechInputLauncher {
 @Composable
 expect fun rememberSpeechInputLauncher(onResult: (String?) -> Unit): SpeechInputLauncher
 
-/** Fotoğraftaki metni tanır (Android'de ML Kit, iOS'ta Vision, masaüstünde null). */
+/** Fotoğraftaki metni tanır (Android'de ML Kit, masaüstünde null). */
 expect suspend fun recognizeTextFromImage(path: String): String?
 
-/** QR kod tarayıcı başlatıcı (Android'de kamera, masaüstü/iOS'ta resim dosyası seçimi). */
+/** QR kod tarayıcı başlatıcı (Android'de kamera, masaüstünde resim dosyası seçimi). */
 interface QrScannerLauncher {
     val isAvailable: Boolean
 
@@ -133,12 +133,12 @@ interface QrScannerLauncher {
 expect fun rememberQrScannerLauncher(onResult: (String?) -> Unit): QrScannerLauncher
 
 /**
- * Bir görsel dosyasındaki QR kodunu çözer (Android, masaüstü ve iOS).
+ * Bir görsel dosyasındaki QR kodunu çözer (Android ve masaüstü).
  * QR yoksa ya da okunamazsa null döner.
  */
 expect fun decodeQrFromImage(path: String): String?
 
-/** Android ana ekran widget'larını günceller (masaüstü/iOS'ta etkisiz). */
+/** Android ana ekran widget'larını günceller (masaüstü/web'de etkisiz). */
 expect fun refreshWidgets()
 
 /** Sistem çubuklarını (durum çubuğu, gezinme çubuğu) koyu/açık temaya uyarlar. */

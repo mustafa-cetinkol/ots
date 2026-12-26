@@ -31,7 +31,7 @@ Issue açmadan önce benzer bir kaydın var olup olmadığına göz atman işi h
 Gereksinimler:
 
 - **JDK 21** (ör. Eclipse Temurin / Adoptium 21)
-- **Android SDK** (`ANDROID_HOME` veya `local.properties` içinde `sdk.dir`)
+- **Android SDK** (`ANDROID_HOME` veya `local.properties` içinde `sdk.dir`; uygulama Android 10 / API 29 ve sonrasını destekler)
 - İnternet bağlantısı (ilk Gradle indirmeleri için)
 
 Kurulum:
@@ -85,11 +85,11 @@ Bir PR'ın birleşebilmesi için:
 ## Kod stili
 
 - Kotlin resmi kod stili (4 boşluk girinti, `./gradlew` ile uyumlu).
-- Uygulama kodu `composeApp/src/jvmCommonMain` altında; platforma özel kod
-  `androidMain` / `desktopMain` altında tutulur.
+- Uygulama kodu `composeApp/src/commonMain` altında; platforma özel kod
+  `jvmCommonMain` / `androidMain` / `desktopMain` / `wasmJsMain` altında tutulur.
 - Yeni bağımlılık eklemeden önce mevcutları kullanmayı tercih et.
 - Kullanıcıya görünen tüm metinler Türkçe ve mevcut üslupla uyumlu olmalı.
-- Kişisel veri, anahtar veya sır içeren dosyaları commit'leme.
+- Kişisel veri, anahtar veya sır içeren dosyaları commit'leme. Sürüm imzalama anahtarı ortam değişkenleri/Gradle özellikleriyle verilir (`OTS_KEYSTORE_FILE`, `OTS_STORE_PASSWORD`, `OTS_KEY_ALIAS`, `OTS_KEY_PASSWORD`).
 - Arayüz değişikliklerinde [ACCESSIBILITY.md](ACCESSIBILITY.md) kurallarına uy.
 
 ## Commit mesajları

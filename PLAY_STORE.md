@@ -18,12 +18,16 @@ keytool -genkeypair -v -keystore ots-upload.jks -alias ots-upload `
 
 ## 2. Yerel AAB derlemesi
 
-Debug güncellemeleri için kullanılan `signing/ots-ci-update.jks` yalnızca
-test/geliştirme içindir. Play Store yüklemesi için yükleme anahtarıyla imzalı
-AAB üretin:
+İmzalama anahtarı depoda tutulmaz; `release` derlemesi ortam değişkenleri ya da
+Gradle özellikleriyle verilen anahtarla imzalanır. Play Store yüklemesi için
+yükleme anahtarıyla imzalı AAB üretin:
 
 ```powershell
-.\gradlew.bat :composeApp:bundleRelease
+.\gradlew.bat :composeApp:bundleRelease `
+  -POTS_KEYSTORE_FILE=ots-upload.jks `
+  -POTS_STORE_PASSWORD=<parola> `
+  -POTS_KEY_ALIAS=ots-upload `
+  -POTS_KEY_PASSWORD=<parola>
 ```
 
 Çıktı: `composeApp/build/outputs/bundle/release/composeApp-release.aab`

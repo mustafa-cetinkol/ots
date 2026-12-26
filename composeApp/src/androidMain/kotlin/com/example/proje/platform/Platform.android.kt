@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.RecognizerIntent
@@ -57,7 +56,7 @@ actual fun installApkUpdate(file: OtsFile): String? {
     return try {
         val ctx = PlatformContext.app
         val apkFile = File(file.path)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
+        if (!ctx.packageManager.canRequestPackageInstalls()) {
             val settings = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${ctx.packageName}"),
@@ -89,34 +88,24 @@ actual fun installApkUpdate(file: OtsFile): String? {
     }
 }
 
-private fun apkPackageName(pm: PackageManager, file: File): String? {
-    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-    } else {
-        @Suppress("DEPRECATION")
-        pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNATURES)
-    }
-    return info?.packageName
-}
+private fun apkPackageName(pm: PackageManager, file: File): String? =
+    pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)?.packageName
 
 private fun apkSignerDigests(pm: PackageManager, file: File?, packageName: String): Set<String> {
-    val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        PackageManager.GET_SIGNING_CERTIFICATES
-    } else {
-        @Suppress("DEPRECATION")
-        PackageManager.GET_SIGNATURES
-    }
     val info = try {
-        if (file == null) pm.getPackageInfo(packageName, flag) else pm.getPackageArchiveInfo(file.absolutePath, flag)
+        if (file == null) {
+            pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        } else {
+            pm.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        }
     } catch (_: Exception) {
         null
     } ?: return emptySet()
-    val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        val signing = info.signingInfo ?: return emptySet()
-        if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+    val signing = info.signingInfo ?: return emptySet()
+    val signatures = if (signing.hasMultipleSigners()) {
+        signing.apkContentsSigners
     } else {
-        @Suppress("DEPRECATION")
-        info.signatures
+        signing.signingCertificateHistory
     } ?: return emptySet()
     return signatures.mapNotNull { sig ->
         try {
