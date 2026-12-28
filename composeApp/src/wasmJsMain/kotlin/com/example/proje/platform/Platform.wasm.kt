@@ -191,24 +191,61 @@ actual fun rememberPhotoPicker(onPicked: (String?) -> Unit): PhotoPickerLauncher
                         }
                         readFileAsDataUrl(file) { dataUrl ->
                             if (dataUrl == null) {
+                                AppEnvironment.photoPickerError = "Fotoğraf okunamadı. Lütfen tekrar seç."
                                 latestOnPicked(null)
                                 return@readFileAsDataUrl
                             }
                             try {
                                 val base64 = dataUrl.substringAfter(',', "")
                                 if (base64.isEmpty()) {
+                                    AppEnvironment.photoPickerError = "Seçilen dosya bir fotoğraf değil."
                                     latestOnPicked(null)
                                     return@readFileAsDataUrl
                                 }
                                 val rawBytes = base64Decode(base64)
+                                val tmpDir = OtsFile("${platformDefaultDataRootPath()}/tmp")
+                                // Önceki yarım kalmış seçimleri temizleyerek kota tüketimini önle.
+                                try {
+                                    tmpDir.delete()
+                                } catch (_: Exception) {
+                                }
                                 val path = "${platformDefaultDataRootPath()}/tmp/pick_${
                                     Clock.System.now().toEpochMilliseconds()
                                 }.jpg"
-                                val compact = compressJpeg(rawBytes, 1600, 85) ?: rawBytes
-                                OtsFile(path).writeBytes(compact)
-                                latestOnPicked(path)
+                                val attempts = listOf(1280 to 80, 1024 to 70, 800 to 58)
+                                var saved = false
+                                var formatFailed = false
+                                for (attempt in attempts) {
+                                    val compact = compressJpeg(rawBytes, attempt.first, attempt.second)
+                                    if (compact == null) {
+                                        formatFailed = true
+                                        continue
+                                    }
+                                    try {
+                                        OtsFile(path).writeBytes(compact)
+                                        saved = true
+                                        break
+                                    } catch (e: Exception) {
+                                        println("ÖTS: Fotoğraf kaydedilemedi (${attempt.first}px): $e")
+                                        try {
+                                            OtsFile(path).delete()
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                }
+                                if (saved) {
+                                    latestOnPicked(path)
+                                } else {
+                                    AppEnvironment.photoPickerError = if (formatFailed) {
+                                        "Bu fotoğraf biçimi tarayıcıda açılamadı. JPEG veya PNG bir fotoğraf seç."
+                                    } else {
+                                        "Fotoğraf kaydedilemedi: tarayıcı depolama alanı dolu. Gereksiz ödev fotoğraflarını silip tekrar dene."
+                                    }
+                                    latestOnPicked(null)
+                                }
                             } catch (e: Exception) {
                                 println("ÖTS: Fotoğraf kaydedilemedi: $e")
+                                AppEnvironment.photoPickerError = "Fotoğraf kaydedilemedi: tarayıcı depolama alanı dolu olabilir."
                                 latestOnPicked(null)
                             }
                         }

@@ -49,6 +49,9 @@ object NoopNotificationScheduler : NotificationScheduler {
 
 object AppEnvironment {
     var notificationScheduler: NotificationScheduler = NoopNotificationScheduler
+
+    /** Fotoğraf seçici/kaydetme sırasında oluşan kullanıcıya gösterilecek son hata. */
+    var photoPickerError: String? = null
 }
 
 /** Fotoğraf seçici başlatıcı. */

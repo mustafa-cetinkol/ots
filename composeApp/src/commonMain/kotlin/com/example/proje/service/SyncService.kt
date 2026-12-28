@@ -181,9 +181,11 @@ class SyncService private constructor() {
     private var lastError: String? = null
 
     // Fotoğraf eşitleme önbelleği: sahip yolu (users/uid veya groups/kod) -> uzaktaki fotoğraf adları.
+    // Liste isteği güvenlik kuralı yüzünden reddedilirse belirli süre tekrar denenmez;
+    // indirme/yükleme yine doğrudan belge erişimiyle çalışmaya devam eder.
     private val photoRemoteNames = mutableMapOf<String, MutableSet<String>>()
-    private val photoUnavailableNames = mutableMapOf<String, MutableSet<String>>()
-    private val photoBlockedOwners = mutableSetOf<String>()
+    private val photoListDeniedUntil = mutableMapOf<String, Long>()
+    private val photoListDeniedLogged = mutableSetOf<String>()
 
     // ----------------------------------------------------------------- Getter'lar
 
@@ -1012,57 +1014,95 @@ class SyncService private constructor() {
         return name.none { it == '/' || it == '\\' || it == '?' || it == '#' || it == '%' }
     }
 
+    private fun isPhotoPermissionDenied(e: Exception): Boolean =
+        (e is HttpFailure && e.status == 403) ||
+            e.message.orEmpty().let { it.contains("PERMISSION_DENIED") || it.contains("İzin reddedildi") }
+
+    private fun localPhotoFile(photosDir: OtsFile, name: String): OtsFile? {
+        val file = OtsFile(photosDir, name)
+        return if (file.exists() && file.length() > 0L) file else null
+    }
+
+    private fun notePhotoDenied(ownerPath: String) {
+        if (photoListDeniedLogged.add(ownerPath)) {
+            println("ÖTS: Fotoğraf erişimi kısıtlı; depodaki güncel firestore.rules dosyasını yayınla.")
+        }
+    }
+
     private suspend fun syncPhotosForOwner(
         ownerPath: String,
         homeworks: List<Homework>,
         store: HomeworkStore,
     ) {
-        if (ownerPath in photoBlockedOwners) return
         val names = homeworks.mapNotNull { it.photoName?.takeIf { n -> n.isNotBlank() } }
             .filter { isSafePhotoName(it) }
             .distinct()
         if (names.isEmpty()) return
         val photosDir = AppPaths.photosDir
-        val unavailable = photoUnavailableNames.getOrPut(ownerPath) { mutableSetOf() }
-        val known = photoRemoteNames[ownerPath]
-        val missingLocal = names.filter { !OtsFile(photosDir, it).exists() && it !in unavailable }
-        val unknownLocal = names.filter { OtsFile(photosDir, it).exists() && (known == null || it !in known) }
-        if (missingLocal.isEmpty() && unknownLocal.isEmpty()) return
-        try {
-            val remote = authed { headers -> listOwnerPhotos(headers, ownerPath) }.toMutableSet()
-            var downloadedAny = false
-            for (name in missingLocal) {
-                if (name in remote) {
-                    if (downloadOwnerPhoto(ownerPath, name)) {
-                        downloadedAny = true
-                    } else {
-                        unavailable.add(name)
-                    }
+        val uploaded = photoRemoteNames.getOrPut(ownerPath) { mutableSetOf() }
+
+        // 1) Uzaktaki adları listelemeyi dene. Eski/yayınlanmamış güvenlik kuralları
+        // alt koleksiyon listesine izin vermeyebilir; bu durumda eşitlemeyi bırakma.
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        val deniedUntil = photoListDeniedUntil[ownerPath] ?: 0L
+        if (nowMs >= deniedUntil) {
+            try {
+                val remote = authed { headers -> listOwnerPhotos(headers, ownerPath) }
+                uploaded.clear()
+                uploaded.addAll(remote)
+                photoListDeniedUntil.remove(ownerPath)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isPhotoPermissionDenied(e)) {
+                    photoListDeniedUntil[ownerPath] = nowMs + 60_000L
+                    notePhotoDenied(ownerPath)
                 } else {
-                    unavailable.add(name)
+                    println("ÖTS: Fotoğraf listesi alınamadı: $e")
                 }
             }
-            for (name in names) {
-                if (name in unavailable || name in remote) continue
-                val file = OtsFile(photosDir, name)
-                if (file.exists()) {
-                    if (uploadOwnerPhoto(ownerPath, name, file.readBytes())) {
-                        remote.add(name)
-                    }
+        }
+
+        // 2) Cihazda eksik olan fotoğrafları doğrudan belge GET'i ile indirmeyi dene.
+        // Yükleyici henüz yüklememiş olabilir (404); her senkronda yeniden denenir.
+        var downloadedAny = false
+        for (name in names) {
+            val local = localPhotoFile(photosDir, name)
+            if (local != null) continue
+            try {
+                if (downloadOwnerPhoto(ownerPath, name)) {
+                    downloadedAny = true
+                    uploaded.add(name)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isPhotoPermissionDenied(e)) {
+                    notePhotoDenied(ownerPath)
+                    break
+                }
+                println("ÖTS: Fotoğraf indirilemedi ($name): $e")
             }
-            photoRemoteNames[ownerPath] = remote
-            if (downloadedAny) store.refreshAfterPhotoSync()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val denied = (e is HttpFailure && e.status == 403) ||
-                e.message.orEmpty().let { it.contains("PERMISSION_DENIED") || it.contains("İzin reddedildi") }
-            if (denied) {
-                photoBlockedOwners.add(ownerPath)
-                println("ÖTS: Fotoğraf eşitleme izni yok; güncel firestore.rules dosyasını yayınla.")
-            } else {
-                println("ÖTS: Fotoğraf eşitleme hatası: $e")
+        }
+        if (downloadedAny) store.refreshAfterPhotoSync()
+
+        // 3) Cihazdaki fotoğraflardan uzakta olmayanları yükle. Liste izni yoksa
+        // bu süreçte başarıyla yüklenenler hatırlanır, her senkronda tekrar yüklenmez.
+        for (name in names) {
+            if (name in uploaded) continue
+            val file = localPhotoFile(photosDir, name) ?: continue
+            try {
+                if (uploadOwnerPhoto(ownerPath, name, file.readBytes())) {
+                    uploaded.add(name)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isPhotoPermissionDenied(e)) {
+                    notePhotoDenied(ownerPath)
+                    break
+                }
+                println("ÖTS: Fotoğraf yüklenemedi ($name): $e")
             }
         }
     }

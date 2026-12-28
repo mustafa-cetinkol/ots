@@ -41,6 +41,10 @@ class HomeworkStore private constructor() {
     private var isLoaded = false
     val loaded: Boolean get() = isLoaded
 
+    /** Fotoğraf eklenirken oluşan son hata; kullanıcıya gösterilmek üzere tutulur. */
+    var lastPhotoError: String? = null
+        private set
+
     /** Yerel bir değişiklik olduğunda çağrılır (eşleşme servisi bunu kullanır). */
     var onLocalMutation: (() -> Unit)? = null
 
@@ -153,25 +157,67 @@ class HomeworkStore private constructor() {
     }
 
     private fun importPhoto(sourcePath: String): String? {
+        val source = OtsFile(sourcePath)
+        val isWebTempPick = sourcePath.replace('\\', '/').contains("/tmp/pick_")
+        fun cleanupTemp() {
+            if (!isWebTempPick) return
+            try {
+                source.delete()
+            } catch (_: Exception) {
+            }
+        }
         return try {
-            val source = OtsFile(sourcePath)
+            if (!source.exists()) {
+                lastPhotoError = "Seçilen fotoğraf bulunamadı. Lütfen fotoğrafı yeniden seç."
+                return null
+            }
             val rawBytes = source.readBytes()
+            if (rawBytes.isEmpty()) {
+                lastPhotoError = "Seçilen fotoğraf boş ya da okunamadı."
+                cleanupTemp()
+                return null
+            }
+            val fileName = "img_${newId()}.jpg"
+            val target = OtsFile(AppPaths.photosDir, fileName)
             // Fotoğrafları cihazda da sıkıştır: web'de tarayıcı kotasını,
             // tüm platformlarda bulut eşitleme boyutunu küçük tutar.
-            val bytes = compressJpeg(rawBytes, 1280, 82) ?: rawBytes
-            val fileName = "img_${newId()}.jpg"
-            AppPaths.photosDir.mkdirs()
-            OtsFile(AppPaths.photosDir, fileName).writeBytes(bytes)
-            // Web'de seçici geçici dosyasını temizle.
-            if (sourcePath.replace('\\', '/').contains("/tmp/pick_")) {
+            // Depolama dolarsa daha küçük/düşük kaliteli sürümlerle tekrar dene.
+            val attempts = listOf(1280 to 82, 960 to 70, 720 to 56)
+            var writeFailed = false
+            for ((index, attempt) in attempts.withIndex()) {
+                val compressed = compressJpeg(rawBytes, attempt.first, attempt.second)
+                if (compressed == null) {
+                    cleanupTemp()
+                    lastPhotoError = "Bu fotoğraf açılamadı (desteklenmeyen bir biçim olabilir). JPEG veya PNG bir fotoğraf seçmeyi dene."
+                    return null
+                }
+                // Web'de geçici seçim dosyasını nihai dosyadan önce sil ki
+                // iki kopya aynı anda localStorage kotasını doldurmasın.
+                if (index == 0) cleanupTemp()
                 try {
-                    source.delete()
-                } catch (_: Exception) {
+                    AppPaths.photosDir.mkdirs()
+                    target.writeBytes(compressed)
+                    return fileName
+                } catch (e: Exception) {
+                    writeFailed = true
+                    try {
+                        if (target.exists()) target.delete()
+                    } catch (_: Exception) {
+                    }
+                    println("ÖTS: Fotoğraf yazılamadı (deneme ${index + 1}): $e")
                 }
             }
-            fileName
+            cleanupTemp()
+            lastPhotoError = if (writeFailed) {
+                "Fotoğraf kaydedilemedi: cihazda yeterli depolama alanı yok olabilir."
+            } else {
+                "Bu fotoğraf açılamadı (desteklenmeyen bir biçim olabilir)."
+            }
+            null
         } catch (e: Exception) {
+            cleanupTemp()
             println("ÖTS: Fotoğraf kopyalanamadı: $e")
+            lastPhotoError = "Fotoğraf kaydedilemedi: ${e.message ?: "bilinmeyen hata"}"
             null
         }
     }
@@ -245,13 +291,17 @@ class HomeworkStore private constructor() {
 
     // -------------------------------------------------------------------- CRUD
 
-    fun addHomework(homework: Homework, photoSourcePath: String? = null) {
+    /** Ödev ekler. Fotoğraf verildiyse ve kaydedilemezse false döner ve [lastPhotoError] dolar. */
+    fun addHomework(homework: Homework, photoSourcePath: String? = null): Boolean {
+        lastPhotoError = null
         if (photoSourcePath != null) {
-            homework.photoName = importPhoto(photoSourcePath)
+            val imported = importPhoto(photoSourcePath) ?: return false
+            homework.photoName = imported
         }
         items.add(homework)
         notifyAndSync()
         persist()
+        return true
     }
 
     /** Birden fazla ödevi tek seferde ekler (örnek ödevler gibi toplu eklemeler için). */
@@ -262,23 +312,25 @@ class HomeworkStore private constructor() {
         persist()
     }
 
+    /** Ödevi günceller. Yeni fotoğraf kaydedilemezse false döner ve [lastPhotoError] dolar. */
     fun updateHomework(
         homework: Homework,
         newPhotoSourcePath: String? = null,
         removePhoto: Boolean = false,
-    ) {
+    ): Boolean {
         val index = items.indexOfFirst { it.id == homework.id }
-        if (index < 0) return
+        if (index < 0) return false
+        lastPhotoError = null
         val oldPhoto = items[index].photoName
 
+        var importedName: String? = null
         if (newPhotoSourcePath != null) {
-            val name = importPhoto(newPhotoSourcePath)
-            if (name != null) {
-                homework.photoName = name
-                deletePhotoFile(oldPhoto)
-            } else {
-                homework.photoName = if (removePhoto) null else oldPhoto
-            }
+            importedName = importPhoto(newPhotoSourcePath) ?: return false
+        }
+
+        if (importedName != null) {
+            homework.photoName = importedName
+            deletePhotoFile(oldPhoto)
         } else if (removePhoto) {
             homework.photoName = null
             deletePhotoFile(oldPhoto)
@@ -289,6 +341,7 @@ class HomeworkStore private constructor() {
         items[index] = homework
         notifyAndSync()
         persist()
+        return true
     }
 
     fun deleteHomework(id: String) {

@@ -140,8 +140,11 @@ actual fun openExternalUrl(url: String): Boolean = try {
 }
 
 actual fun loadImageBitmap(file: OtsFile): ImageBitmap? = try {
-    BitmapFactory.decodeFile(file.path)?.asImageBitmap()
+    // Tam çözünürlüklü kamera/galeri görselleri önizlemede belleği tüketmesin.
+    decodeBitmapFile(file.path, 1600)?.asImageBitmap()
 } catch (_: Exception) {
+    null
+} catch (_: OutOfMemoryError) {
     null
 }
 
@@ -471,6 +474,9 @@ private fun decodeBitmapFile(path: String, maxSide: Int = 1600): Bitmap? {
         )
     } catch (e: Exception) {
         println("ÖTS: Görsel okunamadı: $e")
+        null
+    } catch (e: OutOfMemoryError) {
+        println("ÖTS: Görsel için bellek yetersiz: $e")
         null
     }
 }

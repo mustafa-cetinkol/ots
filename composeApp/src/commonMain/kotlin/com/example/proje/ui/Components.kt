@@ -79,10 +79,15 @@ fun FileImage(
     contentScale: ContentScale = ContentScale.Crop,
     errorContent: @Composable () -> Unit = {},
 ) {
+    // Fotoğraf eşitleme ya da kaydetme sonrası dosya sonradan oluşabilir/değişebilir.
+    // Store sürümünü okuyarak yeniden çizimi tetikle; damgayı her seferinde taze
+    // hesapla ki aynı yol için önbellekte kalan null/bitmap güncellensin.
+    HomeworkStore.instance.version
     val path = file?.absolutePath
-    val lastModified = remember(path) { file?.lastModified() ?: 0L }
-    val bitmap = remember(path, lastModified) {
-        if (file != null && file.exists()) loadImageBitmap(file) else null
+    val target = file?.takeIf { it.exists() }
+    val stamp = target?.let { "${it.lastModified()}_${it.length()}" } ?: "missing"
+    val bitmap = remember(path, stamp) {
+        target?.let { loadImageBitmap(it) }
     }
     if (bitmap != null) {
         Image(
@@ -163,7 +168,9 @@ fun HomeworkCard(
     val scheme = MaterialTheme.colorScheme
     val status = homework.status
     val accent = statusColor(status, scheme)
-    val photo = HomeworkStore.instance.photoFile(homework.photoName)
+    val store = HomeworkStore.instance
+    store.version
+    val photo = store.photoFile(homework.photoName)
     val hasPhoto = homework.photoName != null && photo != null
     val subjectAccent = subjectColor(homework.subject)
     val subj = homework.subject.trim().ifEmpty { "Genel" }

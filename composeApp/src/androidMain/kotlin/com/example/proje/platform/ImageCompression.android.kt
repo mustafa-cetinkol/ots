@@ -36,6 +36,9 @@ actual fun compressJpeg(bytes: ByteArray, maxDimension: Int, quality: Int): Byte
             if (ok && out.size() > 0) out.toByteArray() else null
         }
     }
+} catch (e: OutOfMemoryError) {
+    println("ÖTS: Görsel sıkıştırılamadı (bellek yetersiz): $e")
+    null
 } catch (e: Exception) {
     println("ÖTS: Görsel sıkıştırılamadı: $e")
     null

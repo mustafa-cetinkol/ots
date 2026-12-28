@@ -118,6 +118,7 @@ import com.example.proje.model.Reminder
 import com.example.proje.model.Subtask
 import com.example.proje.model.defaultReminders
 import com.example.proje.model.newId
+import com.example.proje.platform.AppEnvironment
 import com.example.proje.platform.recognizeTextFromImage
 import com.example.proje.platform.rememberPhotoPicker
 import com.example.proje.platform.rememberSpeechInputLauncher
@@ -267,6 +268,11 @@ fun HomeworkFormPage(
             newPhotoPath = path
             removePhoto = false
         }
+        val pickerError = AppEnvironment.photoPickerError
+        if (pickerError != null) {
+            AppEnvironment.photoPickerError = null
+            scope.launch { snackbarHostState.showSnackbar(pickerError) }
+        }
     }
 
     var showDatePicker by remember { mutableStateOf(false) }
@@ -365,11 +371,16 @@ fun HomeworkFormPage(
                 existing.priority = priority
                 existing.subtasks = builtSubtasks
                 existing.updatedAt = now
-                store.updateHomework(
+                val saved = store.updateHomework(
                     existing,
                     newPhotoSourcePath = newPhotoPath,
                     removePhoto = removePhoto,
                 )
+                if (!saved) {
+                    saving = false
+                    showMessage(store.lastPhotoError ?: "Fotoğraf kaydedilemedi. Lütfen tekrar dene.")
+                    return
+                }
             } else {
                 if (isGroup == null && sync.inGroup) {
                     saving = false
@@ -392,7 +403,12 @@ fun HomeworkFormPage(
                     createdAt = now,
                     updatedAt = now,
                 )
-                store.addHomework(hw, photoSourcePath = newPhotoPath)
+                val saved = store.addHomework(hw, photoSourcePath = newPhotoPath)
+                if (!saved) {
+                    saving = false
+                    showMessage(store.lastPhotoError ?: "Fotoğraf kaydedilemedi. Lütfen tekrar dene.")
+                    return
+                }
             }
             saving = false
             onSaved()
