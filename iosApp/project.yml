@@ -17,8 +17,8 @@ targets:
       path: OTS/Info.plist
       properties:
         CFBundleDisplayName: "ÖTS"
-        CFBundleShortVersionString: "1.0.18"
-        CFBundleVersion: "19"
+        CFBundleShortVersionString: "1.0.19"
+        CFBundleVersion: "20"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

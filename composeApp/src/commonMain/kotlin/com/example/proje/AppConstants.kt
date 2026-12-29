@@ -13,8 +13,8 @@ const val kAppLongName = "Ödev Takip Sistemi"
  * `versionCode` (ve masaüstü `packageVersion`) değerleriyle aynı tutulmalıdır;
  * uygulama içi güncelleme denetimi bu değerleri kullanır.
  */
-const val kAppVersionName = "1.0.18"
-const val kAppVersionCode = 19
+const val kAppVersionName = "1.0.19"
+const val kAppVersionCode = 20
 
 /**
  * Uygulamayla birlikte gelen sabit Firebase projesi (`ots-odev`).
