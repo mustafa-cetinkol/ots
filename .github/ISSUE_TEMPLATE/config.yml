@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Güvenlik açığı bildirimi
-    url: https://github.com/mustafacetinkol7070/ots/security/advisories/new
+    url: https://github.com/mustafa-cetinkol/ots/security/advisories/new
     about: Güvenlik açıklarını herkese açık issue olarak değil, özel olarak bildir (bkz. SECURITY.md).
   - name: Katkı rehberi
-    url: https://github.com/mustafacetinkol7070/ots/blob/main/CONTRIBUTING.md
+    url: https://github.com/mustafa-cetinkol/ots/blob/main/CONTRIBUTING.md
     about: Geliştirme ortamı, test komutları ve PR akışı hakkında bilgi al.

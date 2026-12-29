@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Share
@@ -78,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.proje.data.HomeworkStore
+import com.example.proje.model.BookAnswer
 import com.example.proje.model.Homework
 import com.example.proje.model.Priority
 import com.example.proje.model.QuestionItem
@@ -151,11 +153,34 @@ fun HomeworkDetailPage(
     val icsExport = rememberTextExportLauncher { ok, _ ->
         notify(if (ok) "Takvim dosyası (.ics) kaydedildi." else "Takvim dosyası kaydedilmedi.")
     }
+    val htmlExport = rememberTextExportLauncher { ok, _ ->
+        notify(
+            if (ok) "Yazdırılabilir sayfa kaydedildi. Tarayıcıda açıp yazdırabilir ya da PDF olarak kaydedebilirsin."
+            else "Kaydetme iptal edildi.",
+        )
+    }
 
     val status = homework.status
     val accent = statusColor(status, scheme)
     val photo = store.photoFile(homework.photoName)
     val hasPhoto = homework.photoName != null && photo != null
+
+    fun exportPrintableHtml() {
+        val photoDataUri = if (hasPhoto && photo != null) {
+            try {
+                "data:image/jpeg;base64," + base64Encode(photo.readBytes())
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        htmlExport.save(
+            "ots-${homework.id}.html",
+            "text/html",
+            buildHomeworkPrintableHtml(homework, photoDataUri, today()),
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -233,6 +258,9 @@ fun HomeworkDetailPage(
                         if (!ok) notify("Paylaşım açılamadı.")
                     }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Paylaş")
+                    }
+                    IconButton(onClick = { exportPrintableHtml() }) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Yazdır / PDF olarak kaydet")
                     }
                     IconButton(onClick = {
                         icsExport.save("ots-${homework.id}.ics", "text/calendar", buildHomeworkIcs(homework))
@@ -631,7 +659,59 @@ fun HomeworkDetailPage(
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+
+                Spacer(Modifier.height(22.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.primary)
+                    Spacer(Modifier.size(6.dp))
+                    Text("Kitap Cevapları", style = sectionStyle())
+                    if (homework.bookAnswers.isNotEmpty()) {
+                        Spacer(Modifier.size(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(scheme.primary.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 8.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                "${homework.bookAnswers.size}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.W700,
+                                    color = scheme.primary,
+                                ),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (homework.bookAnswers.isEmpty()) {
+                    OtsCard(padding = PaddingValues(14.dp)) {
+                        Text(
+                            "Bu ödeve henüz kitap cevabı eklenmemiş. Düzenle ekranından 10. sınıf kitap cevaplarından seçebilirsin.",
+                            style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant),
+                        )
+                    }
+                } else {
+                    homework.bookAnswers.forEach { item ->
+                        Box(Modifier.padding(bottom = 10.dp)) {
+                            BookAnswerCard(item = item)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                FilledTonalButton(
+                    onClick = { exportPrintableHtml() },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                ) {
+                    Icon(Icons.Outlined.Print, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        "Yazdır / PDF olarak kaydet",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.W700),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 FilledTonalButton(
                     onClick = {
                         val wasDone = homework.isDone
@@ -786,6 +866,102 @@ private fun QuestionCard(index: Int, item: QuestionItem) {
                         Spacer(Modifier.height(4.dp))
                         Text(
                             if (item.answer.isEmpty()) "Cevap girilmedi." else item.answer,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookAnswerCard(item: BookAnswer) {
+    val scheme = MaterialTheme.colorScheme
+    var expanded by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.6f)),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(scheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = scheme.onSecondaryContainer,
+                    )
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "${item.book} • ${item.unitLabel} • ${item.pageLabel}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.W700,
+                            color = scheme.primary,
+                        ),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        item.question,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.W600),
+                    )
+                    Text(
+                        "Cevabı görmek için dokun",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, color = scheme.onSurfaceVariant),
+                    )
+                }
+            }
+            if (expanded) {
+                Box(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                scheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                                RoundedCornerShape(12.dp),
+                            )
+                            .padding(12.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "CEVAP",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.W800,
+                                    letterSpacing = 0.6.sp,
+                                    color = scheme.primary,
+                                ),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (item.custom) "Kendi cevabım" else "ÖTS özgün",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 11.sp,
+                                    color = scheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            item.answer,
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
                         )
                     }

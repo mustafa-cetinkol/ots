@@ -7,14 +7,15 @@ Android telefon ve Windows bilgisayarda aynı kod tabanıyla çalışır.
 ## Özellikler
 
 - **Takvim görünümü:** Aylık takvimde ödevler renklerle işaretlenir; seçili günün ödevleri altta listelenir. Üstte "Bugün / Gecikmiş / 7 günde" özet kartları bulunur. Henüz ödev yokken sıfırlarla dolu bir takvim yerine sıcak bir karşılama kartı ve doğrudan ekleme butonu gösterilir.
-- **Ödev ekleme:** Ders, teslim tarihi, not, isteğe bağlı fotoğraf ve isteğe bağlı soru-cevap eklenebilir. Soru-cevaplar ödev kartında kapalı durur, dokununca açılır.
+- **Ödev ekleme:** Ders, teslim tarihi, not, isteğe bağlı fotoğraf, isteğe bağlı soru-cevap ve **10. sınıf kitap cevapları** eklenebilir. Soru-cevaplar ve kitap cevapları ödev kartında kapalı durur, dokununca açılır.
+- **Kitap Cevapları (10. sınıf):** Alt menüdeki **Cevaplar** sekmesinde Matematik, Fizik, Kimya, Biyoloji, Türk Dili ve Edebiyatı, Tarih, Coğrafya, İngilizce, Felsefe ve Din Kültürü derslerinden ÖTS için özgün hazırlanmış konu soruları/cevapları yer alır. Ders filtresi ve Türkçe harf duyarlı olmayan arama vardır. "Cevap Ekle" ile kendi kitabındaki sayfa/ünite/soru ve cevabı eklenip düzenlenebilir ya da silinebilir (kendi cevapları `book_answers.json` dosyasında saklanır). "JSON İçe Aktar" ile `{"answers":[{book,unit,page,question,answer}, ...]}` biçimindeki (ya da düz liste) kendi cevap dosyaları toplu yüklenebilir, "Cevaplarımı Dışa Aktar" ile yedeklenebilir; tekrar eden/geçersiz kayıtlar atlanır. Ödev formundaki "Kitap Cevaplarından Seç" ile ödeve eklenen cevaplar ödevin içine kopyalanır; eşleşme grubunda, hesap yedeğinde ve paylaşım/takvim çıktılarında taşınır, ödevle birlikte yazdırılır. Hazır cevaplar MEB kitaplarının birebir kopyası değildir; sayfa aralıkları konu sırasına göre yaklaşıktır, kendi kitabına göre sayfa numarası ekleyebilirsin.
 - **Ödev listesi:** Gecikmiş, Bugün, Önümüzdeki 7 Gün, Daha Sonra ve Tamamlananlar bölümleri; Tümü / Bugün / Gecikmiş / Bu hafta / Yüksek öncelik hızlı filtre çipleri ve Türkçe harf duyarlı olmayan arama. Gecikmiş veya bugün teslim edilecek ödevler karttan tek dokunuşla "Bugüne al" ya da "Yarına ertele" ile taşınabilir (hatırlatıcılar otomatik yeniden planlanır). Ödev tamamlanınca kısa bir tebrik mesajı ve konfeti gösterilir; "Canlı efektler" kapalıysa animasyon atlanır.
 - **Hatırlatıcılar:** Her ödev için teslim tarihinden önce istediğin gün ve saatte yerel bildirim planlanır (varsayılan: 1 gün önce 19:00 ve teslim günü 09:00). Gecikmiş ödevler ve tamamlananlar için bildirim planlanmaz.
-- **Eşleşme (ortak ödev):** Arkadaşınla 6 karakterlik bir kodla aynı gruba katılırsın (grup oluşturmak ya da katılmak için hesap açıp giriş yapmak gerekir). Grup ekranında kodun **QR kodu** da gösterilir; arkadaşın Android'de kamerayla okutarak ya da masaüstünde QR içeren bir resmi seçerek tek dokunuşla katılabilir. "Eşleşme Ödevi Ekle" ile eklenen ödev gruptaki herkesin takvimine ve listesine düşer; yapılan düzenleme, silmeler ve eklenen fotoğraflar da eşitlenir. "Ödev Ekle" ile eklenenler sadece kendi cihazında kalır.
+- **Eşleşme (ortak ödev):** Arkadaşınla 6 karakterlik bir kodla aynı gruba katılırsın (grup oluşturmak ya da katılmak için hesap açıp giriş yapmak gerekir). Grup ekranında kodun **QR kodu** da gösterilir; arkadaşın Android'de kamerayla okutarak ya da masaüstünde QR içeren bir resmi seçerek tek dokunuşla katılabilir. "Eşleşme Ödevi Ekle" ile eklenen ödev gruptaki herkesin takvimine ve listesine düşer; yapılan düzenleme, silmeler, sorular, ödeve eklenen kitap cevapları ve eklenen fotoğraflar da eşitlenir. "Ödev Ekle" ile eklenenler sadece kendi cihazında kalır.
 - **Haftalık ders programı:** İstatistik ve Ayarlar ekranından ya da ödev formundaki "Ders programı" düğmesinden haftalık ders programı girilir (gün, ders saati 1–12, ders adı, isteğe bağlı derslik). Bir ders haftada birden fazla güne ve/veya aynı gün birden fazla saate eklenebilir; ders eklerken birden fazla saat seçilerek blok dersler tek seferde girilebilir. Aynı gün ve saatte farklı bir derse izin verilmez. Ödev eklerken ders adı seçildiğinde **teslim tarihi otomatik olarak o dersin bir sonraki gününe** ayarlanır (bugünden sonraki ilk ders günü; takvimden ileri bir gün seçilerek açıldıysa o gün ya da sonraki ders günü) ve teslim tarihinin altında **Bugün / Sonraki ders / Haftaya** hızlı seçenekleri çıkar (ör. Matematik Pazartesi ve Perşembe ise Pazartesi günü "Sonraki ders" Perşembe'yi, "Haftaya" gelecek haftaki Perşembe'yi seçer). Hızlı eklemede metinde açık tarih yoksa yine ders programındaki sonraki ders günü kullanılır. Takvim ve diğer ana ekranlarda bir günün dersleri üst üste aynı dersse "3-5. ders" gibi tek blokta gösterilir; program takvimde seçili günün altında da görünür.
 - **Ortak ders programı (eşleşme):** Eşleşme grubundayken ders programı gruptaki herkesle eşitlenir (`groups/{code}` belgesindeki `scheduleJson` alanı). Bir arkadaşının eklediği, düzenlediği ya da sildiği ders diğerlerine de yansır; silme kayıtlarıyla (tombstone) ve `updatedAt` ile son değişiklik kazanır. Böylece gruptaki arkadaşlar ödev eklerken aynı ders programından aynı teslim tarihi önerisini alır. Grup ekranında "Ortak ders programı" kartı bugünkü dersleri ve programdaki ders sayısını gösterir.
 - **Gruba özel dersler:** Maarif Modeli ders listesinde olmayan bir dersi, eşleşme grubunun ders listesine ekleyebilirsin. Eklenen ders gruptaki herkesin "Ödev Ekle" formunda öneri olarak görünür.
-- **Uygulama içi güncelleme:** Üst çubuktaki güncelleme simgesiyle açılan ekrandan GitHub'da yayınlanan yeni sürümler denetlenir. Güncelleme kaynağı olarak ana depo (`mustafacetinkol7070/ots`) ya da fork (`ege-kilavuz/ots`) seçilebilir; seçim cihazda `update.json` içinde saklanır. Android'de yeni APK indirilip kurulum ekranı açılır; masaüstünde sürüm sayfası açılır.
+- **Uygulama içi güncelleme:** Üst çubuktaki güncelleme simgesiyle açılan ekrandan GitHub'da yayınlanan yeni sürümler denetlenir. Güncelleme kaynağı olarak ana depo (`mustafa-cetinkol/ots`) ya da fork (`ege-kilavuz/ots`) seçilebilir; seçim cihazda `update.json` içinde saklanır. Android'de yeni APK indirilip kurulum ekranı açılır; masaüstünde sürüm sayfası açılır.
 - **Hesap ve bulut yedekleme:** Eşleşme sekmesinden e-posta ve şifreyle hesap oluşturulur ya da giriş yapılır. Kişisel ödevler, silme kayıtları ve eşleşme grubu bilgisi hesaba bağlı olarak Firestore'da yedeklenir; telefon ile bilgisayarda (ve web'de) aynı hesapla giriş yapınca ödevler ve eşleşme geri gelir, uygulama silinip yeniden kurulsa da veriler kaybolmaz. Fotoğraflar da sıkıştırılarak hesabınla eşitlenir.
 - **Çevrimdışı çalışma:** Ödevler cihazda saklanır. İnternet yokken eklenen ortak ödevler bağlantı gelince otomatik olarak eşitlenir.
 - **Tema ve kişiselleştirme:** Açık, koyu ve sistem teması; Mor, Okyanus, Orman, Gün Batımı, Gül ve Altın vurgu renkleri; canlı efektleri açıp kapatma. Seçimler **İstatistik ve Ayarlar** ekranından yapılır ve cihazda saklanır.
@@ -22,7 +23,7 @@ Android telefon ve Windows bilgisayarda aynı kod tabanıyla çalışır.
 - **Ana ekran widget'ı (Android):** Bekleyen en yakın ödevleri ana ekranda gösteren ÖTS widget'ı; ödev eklendikçe/silindikçe otomatik güncellenir.
 - **Alt görevler ve öncelik:** Ödevlere adım adım kontrol listesi (ilerleme çubuğuyla) ve Düşük/Orta/Yüksek öncelik eklenebilir; listeler önceliğe göre sıralanır. Dersler otomatik olarak renklendirilir.
 - **Hızlı ekleme:** "Matematik 25 sayfa yarın 19:00" gibi doğal dilde yazma ya da mikrofonla sesle söyleme; ders, tarih ve saat otomatik ayrıştırılır.
-- **Paylaşım ve yedekleme:** Ödev paylaşma, JSON yedeği dışa/içe aktarma, yazdırılabilir haftalık liste (HTML/PDF), takvim (`.ics`) dosyası dışa aktarma.
+- **Paylaşım, yazdırma ve yedekleme:** Ödev paylaşma (sorular ve kitap cevapları dahil), JSON yedeği dışa/içe aktarma, yazdırılabilir haftalık liste (HTML/PDF), takvim (`.ics`) dosyası dışa aktarma. Ödev detayında **Yazdır / PDF olarak kaydet** düğmesi; başlık, ders, teslim tarihi, alt görevler, notlar, fotoğraf (gömülü), sorular-cevaplar ve seçilen kitap cevaplarını tek sayfada yazdırılabilir HTML olarak dışa aktarır (tarayıcıda açıp Yazdır → PDF olarak kaydet).
 - **Bildirimler:** Hazır hatırlatıcı şablonları, bildirimden "10 dk ertele / 1 saat ertele" ve ayarlanabilir günlük sabah özeti.
 - **İstatistik ve çalışma planı:** Bekleyen/tamamlanan/gecikmiş sayıları, tamamlama serisi (streak), son 7 gün grafiği, derse göre dağılım, öncelikli akıllı çalışma planı ve mevcut verilerden üretilen akıllı içgörü satırları (en çok bekleyen ders, haftanın en verimli günü, günlük tempo/gecikmiş uyarısı).
 - **Fotoğraftan metin (OCR):** Fotoğraftaki yazıyı ML Kit ile tanıyıp ödevin başlığına ve notuna aktarma (Android).
@@ -94,6 +95,24 @@ service cloud.firestore {
       allow delete: if request.auth != null;
     }
 
+    // Eşleşme grubunun ortak ödev fotoğrafları: sıkıştırılmış JPEG, Base64 metin.
+    match /groups/{code}/photos/{photoId} {
+      allow read: if request.auth != null
+        && code.matches('^[A-Z2-9]{6}$')
+        && photoId.size() <= 80;
+      allow create, update: if request.auth != null
+        && code.matches('^[A-Z2-9]{6}$')
+        && photoId.size() <= 80
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 900000
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 40;
+      allow delete: if request.auth != null
+        && code.matches('^[A-Z2-9]{6}$')
+        && photoId.size() <= 80;
+    }
+
     // Kullanıcı hesabı: kişisel ödev yedeği, ad, eşleşme grubu kodu ve grup dersleri.
     // Her kullanıcı yalnızca kendi belgesini okuyabilir/yazabilir.
     match /users/{uid} {
@@ -118,6 +137,22 @@ service cloud.firestore {
         && request.resource.data.updatedAt.size() <= 40;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Kullanıcının kişisel ödev fotoğrafları; yalnızca hesap sahibi okur/yazar.
+    match /users/{uid}/photos/{photoId} {
+      allow read: if request.auth != null && request.auth.uid == uid
+        && photoId.size() <= 80;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && photoId.size() <= 80
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 900000
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 40;
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && photoId.size() <= 80;
+    }
   }
 }
 ```
@@ -131,7 +166,7 @@ Yeni Firebase projesi, README'deki "Sıfırdan Firebase kurulumu" adımlarıyla 
 
 Eşleşme sekmesinin üstündeki hesap kartından e-posta ve şifreyle hesap oluşturulur ya da mevcut hesaba giriş yapılır. **Eşleşme grubu oluşturmak veya koda katılmak için hesap zorunludur**; giriş yapmadan bu bölümler gösterilmez. Hesap açıkken:
 
-- Kişisel ödevler (başlık, ders, teslim tarihi, not, soru-cevap, hatırlatıcılar, tamamlanma durumu) Firestore'daki `users/{uid}` belgesinin `backupJson` alanında yedeklenir. Ödevler arasında `updatedAt` değerine göre son yazan kazanır; silmeler silme kaydı (tombstone) olarak saklanır.
+- Kişisel ödevler (başlık, ders, teslim tarihi, not, soru-cevap, ödeve eklenen kitap cevapları, hatırlatıcılar, tamamlanma durumu) Firestore'daki `users/{uid}` belgesinin `backupJson` alanında yedeklenir. Ödevler arasında `updatedAt` değerine göre son yazan kazanır; silmeler silme kaydı (tombstone) olarak saklanır.
 - Yerel her değişiklikten ~1 saniye sonra, ayrıca 30 saniyede bir ve uygulama açılışında bulutla iki yönlü birleştirme yapılır; "Şimdi yedekle" düğmesiyle elle de çalıştırılabilir.
 - Kullanıcının adı, eşleşme grubu kodu ve gruba özel dersler hesaba yazılır. Başka bir cihazda ya da yeniden kurulumdan sonra giriş yapıldığında ödevler geri yüklenir, eşleşme grubuna otomatik katılınır ve grup ödevleri eşleşme senkronizasyonuyla tekrar çekilir.
 - Tokenlar `sync.json` içinde, hesap bilgisi ve silme kayıtları `account.json` içinde tutulur; şifre cihazda saklanmaz.
@@ -141,7 +176,7 @@ Eşleşme sekmesinin üstündeki hesap kartından e-posta ve şifreyle hesap olu
 
 ## Güncelleme ve yayın otomasyonu
 
-Uygulama içi güncelleme ekranı GitHub Releases API'sindeki en son **kararlı** sürümü denetler. Kaynak olarak ana depo (`mustafacetinkol7070/ots`) veya fork (`ege-kilavuz/ots`) seçilebilir; seçim `update.json` içinde tutulur. Sürüm karşılaştırması `AppConstants.kt` içindeki `kAppVersionName` ile yapılır.
+Uygulama içi güncelleme ekranı GitHub Releases API'sindeki en son **kararlı** sürümü denetler. Kaynak olarak ana depo (`mustafa-cetinkol/ots`) veya fork (`ege-kilavuz/ots`) seçilebilir; seçim `update.json` içinde tutulur. Sürüm karşılaştırması `AppConstants.kt` içindeki `kAppVersionName` ile yapılır.
 
 Sürüm bilgileri şu iki dosyada tutulur ve iş akışı tarafından otomatik güncellenir:
 
@@ -162,15 +197,9 @@ Sürüm bilgileri şu iki dosyada tutulur ve iş akışı tarafından otomatik g
 - Tüm CI APK'ları (debug ve release) `signing/ots-ci-update.jks` içindeki sabit güncelleme anahtarıyla imzalanır; böylece yeni sürüm eskisinin üzerine doğrudan kurulabilir. Bu anahtar yalnızca herkese açık güncellemeler içindir, mağaza sürümü için kullanılmamalıdır.
 - Sabit imzalı ilk sürümden önce farklı bir debug anahtarıyla kurulmuş bir APK varsa Android "Uygulama yüklenmedi" der; uygulamayı bir kez kaldırıp yeni APK'yı kurmak gerekir. Sonraki güncellemeler doğrudan yüklenir. Uygulama içi güncelleme ekranı imza uyuşmazlığını önceden denetleyip açıklayıcı bir mesaj gösterir.
 
-### PR'ların otomatik birleştirilmesi
+### PR incelemesi
 
-`.github/workflows/auto-merge.yml` iş akışı, `ege-kilavuz` hesabının `ege-kilavuz/ots` fork'undan `main` dalına açtığı PR'ları insan onayı beklemeden otomatik birleştirir:
-
-- `Derleme, Sürüm ve Yayın` iş akışı bir PR için **başarıyla** tamamlandığında tetiklenir (`workflow_run`).
-- Yalnızca şu koşulları sağlayan PR'lar birleştirilir: yazar `ege-kilavuz`, kaynak depo `ege-kilavuz/ots`, hedef dal `main`, PR açık ve taslak değil, çakışma yok ve tüm kontroller başarılı (ya da atlanmış).
-- Kontrol başarısızsa, PR başka biri tarafından açıldıysa ya da başka bir depodan geldiyse iş akışı hiçbir şey yapmaz; bu PR'lar eskisi gibi insan incelemesi bekler.
-- Fork PR'larında GitHub çalışma kaydında PR numarası boş geldiği için PR, baş commit SHA'sı (yedek olarak fork'taki kaynak dal adı) üzerinden açık PR'lar arasından bulunur.
-- Birleştirme `squash` yöntemiyle yapılır. `GITHUB_TOKEN` ile yapılan birleştirmenin `push` iş akışını tetiklememesi nedeniyle iş akışı, birleştirmeden hemen sonra `Derleme, Sürüm ve Yayın` iş akışını `workflow_dispatch` ile kendisi başlatır; böylece sürüm artırma ve APK yayını otomatik merge sonrasında da çalışır. `workflow_dispatch` ile bir PR numarası verilerek elle de tetiklenebilir.
+Pull request'ler otomatik olarak birleştirilmez. Her PR, `Derleme, Sürüm ve Yayın` kontrolleri geçtikten sonra depo sahibi tarafından elle incelenir ve birleştirilir.
 
 ## iOS
 
@@ -238,7 +267,7 @@ Gradle 8.14.3 için JDK 21 gerekir (`JAVA_HOME` JDK 21 klasörüne ayarlanmalı 
 
 ## Veri saklama
 
-Ödevler ve fotoğraflar cihazın belge klasörü altında `ots_data/` içinde tutulur (Android: uygulamanın kendi veri klasörü, Windows: `Belgeler\ots_data`, iOS: uygulamanın Belgeler klasörü, Web: tarayıcı `localStorage`). Eşleşme ayarları aynı klasördeki `sync.json`, güncelleme kaynağı `update.json`, indirilen güncellemeler `updates/` klasöründe, haftalık ders programı `schedule.json` dosyasında saklanır. Eklenen fotoğraflar tüm platformlarda sıkıştırılmış JPEG olarak saklanır ve hesap/eşleşme üzerinden diğer cihazlara eşitlenir.
+Ödevler ve fotoğraflar cihazın belge klasörü altında `ots_data/` içinde tutulur (Android: uygulamanın kendi veri klasörü, Windows: `Belgeler\ots_data`, iOS: uygulamanın Belgeler klasörü, Web: tarayıcı `localStorage`). Eşleşme ayarları aynı klasördeki `sync.json`, güncelleme kaynağı `update.json`, indirilen güncellemeler `updates/` klasöründe, haftalık ders programı `schedule.json`, kullanıcının eklediği kitap cevapları `book_answers.json` dosyasında saklanır. Ödeve eklenen kitap cevap(lar)ı ödevin kendi kaydına kopyalanır; böylece yedek, eşleşme ve dışa aktarmalarla birlikte taşınır. Eklenen fotoğraflar tüm platformlarda sıkıştırılmış JPEG olarak saklanır ve hesap/eşleşme üzerinden diğer cihazlara eşitlenir.
 
 ## Lisans
 

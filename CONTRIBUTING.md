@@ -17,9 +17,9 @@ etmiş sayılırsın. Lisans hakkındaki sorularını PR yorumu üzerinden sorab
 ## İletişim ve bildirim
 
 - **Hata / öneri:** GitHub'ın issue formlarını kullan:
-  [yeni hata bildirimi](https://github.com/mustafacetinkol7070/ots/issues/new?template=bug_report.yml)
+  [yeni hata bildirimi](https://github.com/mustafa-cetinkol/ots/issues/new?template=bug_report.yml)
   ·
-  [yeni özellik önerisi](https://github.com/mustafacetinkol7070/ots/issues/new?template=feature_request.yml)
+  [yeni özellik önerisi](https://github.com/mustafa-cetinkol/ots/issues/new?template=feature_request.yml)
 - **Güvenlik açığı:** Lütfen **issue açma**; [SECURITY.md](SECURITY.md) içindeki
   özel bildirim yollarını kullan.
 - **Genel sorular:** PR yorumu ya da issue üzerinden yazabilirsin.
@@ -37,7 +37,7 @@ Gereksinimler:
 Kurulum:
 
 ```bash
-git clone https://github.com/mustafacetinkol7070/ots.git
+git clone https://github.com/mustafa-cetinkol/ots.git
 cd ots
 ```
 

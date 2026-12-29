@@ -46,7 +46,7 @@ class UpdateLogicTest {
               "name": "Sürüm 1.2.0",
               "body": "Yenilikler",
               "published_at": "2026-12-19T10:00:00Z",
-              "html_url": "https://github.com/mustafacetinkol7070/ots/releases/tag/v1.2.0",
+              "html_url": "https://github.com/mustafa-cetinkol/ots/releases/tag/v1.2.0",
               "assets": [
                 {"name": "notes.txt", "browser_download_url": "https://example.com/notes.txt", "size": 10},
                 {"name": "OTS-release.apk", "browser_download_url": "https://example.com/OTS-release.apk", "size": 2048},
@@ -85,7 +85,7 @@ class UpdateLogicTest {
         val service = UpdateService.instance
         service.load()
         assertEquals(UpdateSource.UPSTREAM, service.selectedSource)
-        assertEquals("mustafacetinkol7070/ots", UpdateSource.UPSTREAM.repo)
+        assertEquals("mustafa-cetinkol/ots", UpdateSource.UPSTREAM.repo)
         assertEquals("ege-kilavuz/ots", UpdateSource.FORK.repo)
         assertEquals(UpdateSource.FORK, UpdateSource.fromKey("FORK"))
         assertEquals(UpdateSource.UPSTREAM, UpdateSource.fromKey("bilinmeyen"))

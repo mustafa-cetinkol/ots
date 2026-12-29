@@ -142,6 +142,11 @@ fun HomeworkListPage(
                 hw.subtasks.any { s -> normalize(s.text).contains(normQuery) } ||
                 hw.questions.any { q ->
                     normalize(q.question).contains(normQuery) || normalize(q.answer).contains(normQuery)
+                } ||
+                hw.bookAnswers.any { b ->
+                    normalize(b.book).contains(normQuery) || normalize(b.unit).contains(normQuery) ||
+                        normalize(b.page).contains(normQuery) || normalize(b.question).contains(normQuery) ||
+                        normalize(b.answer).contains(normQuery)
                 }
         }
     }

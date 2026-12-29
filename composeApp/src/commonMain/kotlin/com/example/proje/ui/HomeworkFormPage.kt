@@ -111,6 +111,7 @@ import com.example.proje.data.HomeworkStore
 import com.example.proje.data.ScheduleStore
 import com.example.proje.kCollapsedSubjectCount
 import com.example.proje.kMaarifSubjects
+import com.example.proje.model.BookAnswer
 import com.example.proje.model.Homework
 import com.example.proje.model.Priority
 import com.example.proje.model.QuestionItem
@@ -228,6 +229,12 @@ fun HomeworkFormPage(
             existing?.questions?.forEach { add(QuestionDraft(it.id, it.question, it.answer)) }
         }
     }
+    val bookAnswers = remember {
+        mutableStateListOf<BookAnswer>().apply {
+            addAll(existing?.bookAnswers ?: emptyList())
+        }
+    }
+    var showBookAnswerPicker by remember { mutableStateOf(false) }
     val reminders = remember {
         mutableStateListOf<Reminder>().apply {
             addAll(existing?.reminders ?: defaultReminders())
@@ -359,6 +366,7 @@ fun HomeworkFormPage(
             val text = draft.text.trim()
             if (text.isEmpty()) null else Subtask(draft.id, text, draft.done)
         }
+        val builtBookAnswers = bookAnswers.toList()
         val now = Clock.System.now()
         try {
             if (editing && existing != null) {
@@ -367,6 +375,7 @@ fun HomeworkFormPage(
                 existing.dueDate = dueDate
                 existing.note = note
                 existing.questions = builtQuestions
+                existing.bookAnswers = builtBookAnswers
                 existing.reminders = reminders.toList()
                 existing.priority = priority
                 existing.subtasks = builtSubtasks
@@ -395,6 +404,7 @@ fun HomeworkFormPage(
                     dueDate = dueDate,
                     note = note,
                     questions = builtQuestions,
+                    bookAnswers = builtBookAnswers,
                     reminders = reminders.toList(),
                     groupCode = if (makeGroup) sync.currentGroupCode else null,
                     addedBy = if (makeGroup) sync.displayNameValue.trim() else "",
@@ -463,6 +473,18 @@ fun HomeworkFormPage(
                     reminders.sortWith(reminderComparator)
                 }
                 editingReminderIndex = -1
+            },
+        )
+    }
+
+    if (showBookAnswerPicker) {
+        BookAnswerPickerDialog(
+            attached = bookAnswers.toList(),
+            onDismiss = { showBookAnswerPicker = false },
+            onConfirm = { selected ->
+                bookAnswers.clear()
+                bookAnswers.addAll(selected)
+                showBookAnswerPicker = false
             },
         )
     }
@@ -1325,6 +1347,66 @@ fun HomeworkFormPage(
                     Icon(Icons.Outlined.Add, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text(if (questions.isEmpty()) "Soru Ekle" else "Bir soru daha ekle")
+                }
+                Spacer(Modifier.height(24.dp))
+
+                // ----------------------------------------- Kitap Cevapları
+                SectionTitle(Icons.Outlined.MenuBook, "Kitap Cevapları (10. sınıf, isteğe bağlı)")
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Cevaplar sekmesindeki hazır ya da kendi eklediğin cevaplardan seç. Seçilen cevaplar ödevle birlikte kaydedilir, eşleşmede paylaşılır ve ödev yazdırılırken eklenir.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, color = scheme.onSurfaceVariant),
+                )
+                Spacer(Modifier.height(10.dp))
+                for (i in bookAnswers.indices) {
+                    val item = bookAnswers[i]
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.6f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "${item.book} • ${item.unitLabel} • ${item.pageLabel}",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.W700,
+                                        color = scheme.primary,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    item.question,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.W600),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(onClick = { bookAnswers.removeAt(i) }) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = "Kitap cevabını kaldır",
+                                    tint = scheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { showBookAnswerPicker = true }) {
+                    Icon(Icons.Outlined.MenuBook, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        if (bookAnswers.isEmpty()) "Kitap Cevaplarından Seç"
+                        else "Kitap Cevaplarını Değiştir (${bookAnswers.size})",
+                    )
                 }
                 Spacer(Modifier.height(24.dp))
                 Button(

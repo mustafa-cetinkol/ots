@@ -169,6 +169,7 @@ class Homework(
     note: String = "",
     photoName: String? = null,
     questions: List<QuestionItem>? = null,
+    bookAnswers: List<BookAnswer>? = null,
     reminders: List<Reminder>? = null,
     isDone: Boolean = false,
     groupCode: String? = null,
@@ -188,6 +189,7 @@ class Homework(
     var note: String by androidx.compose.runtime.mutableStateOf(note)
     var photoName: String? by androidx.compose.runtime.mutableStateOf(photoName)
     var questions: List<QuestionItem> by androidx.compose.runtime.mutableStateOf(questions ?: emptyList())
+    var bookAnswers: List<BookAnswer> by androidx.compose.runtime.mutableStateOf(bookAnswers ?: emptyList())
     var reminders: List<Reminder> by androidx.compose.runtime.mutableStateOf(reminders ?: defaultReminders())
     var isDone: Boolean by androidx.compose.runtime.mutableStateOf(isDone)
     var groupCode: String? by androidx.compose.runtime.mutableStateOf(groupCode)
@@ -227,6 +229,7 @@ class Homework(
         put("note", note)
         put("photoName", photoName?.let(::JsonPrimitive) ?: JsonNull)
         put("questions", buildJsonArray { questions.forEach { add(it.toJson()) } })
+        put("bookAnswers", buildJsonArray { bookAnswers.forEach { add(it.toJson()) } })
         put("reminders", buildJsonArray { reminders.forEach { add(it.toJson()) } })
         put("isDone", isDone)
         put("groupCode", groupCode?.let(::JsonPrimitive) ?: JsonNull)
@@ -254,6 +257,7 @@ class Homework(
         put("note", note)
         put("photoName", photoName?.let(::JsonPrimitive) ?: JsonNull)
         put("questions", buildJsonArray { questions.forEach { add(it.toJson()) } })
+        put("bookAnswers", buildJsonArray { bookAnswers.forEach { add(it.toJson()) } })
         put("reminders", buildJsonArray { reminders.forEach { add(it.toJson()) } })
         put("priority", priority.key)
         put("subtasks", buildJsonArray { subtasks.forEach { add(it.toJson()) } })
@@ -272,6 +276,7 @@ class Homework(
         dueDate = remote.dueDate
         note = remote.note
         questions = remote.questions
+        bookAnswers = remote.bookAnswers
         reminders = remote.reminders
         addedBy = remote.addedBy
         priority = remote.priority
@@ -314,6 +319,7 @@ class Homework(
             }
         }
         questions = remote.questions
+        bookAnswers = remote.bookAnswers
         reminders = remote.reminders
         addedBy = remote.addedBy
         priority = remote.priority
@@ -335,6 +341,10 @@ class Homework(
             questions = json.arrayOrNull("questions")
                 ?.mapNotNull { it as? JsonObject }
                 ?.map { QuestionItem.fromJson(it) }
+                ?: emptyList(),
+            bookAnswers = json.arrayOrNull("bookAnswers")
+                ?.mapNotNull { it as? JsonObject }
+                ?.map { BookAnswer.fromJson(it) }
                 ?: emptyList(),
             reminders = if (json["reminders"] is JsonArray) {
                 (json["reminders"] as JsonArray)

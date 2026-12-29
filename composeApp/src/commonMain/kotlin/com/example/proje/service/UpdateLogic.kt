@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Uygulama içi güncellemelerin alındığı GitHub deposu. */
 enum class UpdateSource(val repo: String, val label: String, val detail: String) {
     UPSTREAM(
-        repo = "mustafacetinkol7070/ots",
+        repo = "mustafa-cetinkol/ots",
         label = "Ana depo",
         detail = "Mustafa Çetinkol'un resmî sürümleri",
     ),

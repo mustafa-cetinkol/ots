@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.GroupAdd
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Checklist
@@ -114,7 +116,7 @@ fun HomeShell(
 
     fun handleGroupAdd() {
         if (!inGroup) {
-            index = 2
+            index = 3
             showSnack("Eşleşme ödevi eklemek için önce Eşleşme sekmesinden grup oluştur ya da koda katıl.")
             return
         }
@@ -237,7 +239,7 @@ fun HomeShell(
             )
         },
         floatingActionButton = {
-            if (index != 2) {
+            if (index == 0 || index == 1) {
                 Column(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -292,6 +294,17 @@ fun HomeShell(
                     selected = index == 2,
                     onClick = { index = 2 },
                     icon = {
+                        Icon(
+                            if (index == 2) Icons.Filled.MenuBook else Icons.Outlined.MenuBook,
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text("Cevaplar") },
+                )
+                NavigationBarItem(
+                    selected = index == 3,
+                    onClick = { index = 3 },
+                    icon = {
                         BadgedBox(
                             badge = {
                                 if (inGroup && sync.lastErrorValue != null) {
@@ -300,7 +313,7 @@ fun HomeShell(
                             },
                         ) {
                             Icon(
-                                if (index == 2) Icons.Rounded.Group else Icons.Outlined.Group,
+                                if (index == 3) Icons.Rounded.Group else Icons.Outlined.Group,
                                 contentDescription = null,
                             )
                         }
@@ -333,6 +346,7 @@ fun HomeShell(
                     onOpenStats = onOpenStats,
                     initialFilter = listFilter,
                 )
+                2 -> BookAnswersPage()
                 else -> SyncPage()
             }
         }
