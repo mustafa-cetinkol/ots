@@ -39,7 +39,7 @@ private fun answerDedupeKey(book: String, unit: String, page: String, question: 
 /**
  * 10. sınıf kitap cevaplarının cihazdaki kaynağı.
  *
- * Hazır (ÖTS özgün) cevaplar uygulamayla gelir; öğrencinin eklediği cevaplar
+ * Hazır (Evvel Cevap kaynaklı) cevaplar uygulamayla gelir; öğrencinin eklediği cevaplar
  * `book_answers.json` dosyasında saklanır. Bir cevap ödeve eklendiğinde
  * ödevin içine kopyalanır, böylece eşleşme grubu ve yedeklerle birlikte taşınır.
  */
@@ -105,7 +105,7 @@ class BookAnswerStore private constructor() {
         }
     }
 
-    /** Hazır ÖTS özgün cevap bankası. */
+    /** Hazır kitap cevabı bankası (Evvel Cevap kaynaklı). */
     val builtIn: List<BookAnswer> get() = kGrade10AnswerBank
 
     /** Kullanıcının eklediği cevaplar (en son güncellenen üstte). */

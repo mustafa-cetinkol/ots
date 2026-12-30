@@ -130,9 +130,9 @@ fun BookAnswersPage(modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "ÖTS için hazırlanmış özgün konu cevapları ve kendi eklediğin cevaplar. " +
-                            "Bir cevabı ödev formundan seçerek ödevle birlikte kaydedebilir, " +
-                            "eşleşmede paylaşabilir ve yazdırabilirsin.",
+                        "10. sınıf 2026-2027 MEB (Maarif Modeli) kitaplarının Evvel Cevap (evvelcevap.com) " +
+                            "sayfa cevapları ve kendi eklediğin cevaplar. Bir cevabı ödev formundan seçerek " +
+                            "ödevle birlikte kaydedebilir, eşleşmede paylaşabilir ve yazdırabilirsin.",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 13.sp,
                             color = scheme.onSurfaceVariant,
@@ -140,8 +140,9 @@ fun BookAnswersPage(modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Sayfa aralıkları konu sırasına göre yaklaşıktır; kitap baskına göre farklı olabilir. " +
-                            "Kendi kitabındaki sayfa numarasıyla cevap eklemek için “Cevap Ekle”yi kullan.",
+                        "Cevaplar Evvel Cevap'taki sayfa cevap kartlarından aktarılmıştır; sayfa numaraları " +
+                            "2026-2027 MEB baskısına göredir. Formül ve şekiller sadeleşmiş olabilir; " +
+                            "kendi cevabını eklemek için “Cevap Ekle”yi kullan.",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
@@ -419,7 +420,7 @@ private fun BookAnswerListCard(
                     )
                 } else {
                     Pill(
-                        text = "ÖTS özgün",
+                        text = "Evvel Cevap",
                         background = scheme.secondaryContainer.copy(alpha = 0.8f),
                         foreground = scheme.onSecondaryContainer,
                     )

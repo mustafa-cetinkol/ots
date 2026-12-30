@@ -43,8 +43,8 @@ class BookAnswersTest {
     )
 
     @Test
-    fun builtInBankIsCompleteOriginalAndWithinLimits() {
-        assertTrue(kGrade10AnswerBank.size >= 100, "Beklenen hazır cevap sayısı en az 100")
+    fun builtInBankIsCompleteAndWithinLimits() {
+        assertTrue(kGrade10AnswerBank.size >= 300, "Beklenen hazır cevap sayısı en az 300")
         val books = kGrade10AnswerBank.map { it.book }.distinct()
         assertTrue(books.contains("Matematik"))
         assertTrue(books.contains("Fizik"))
@@ -56,11 +56,14 @@ class BookAnswersTest {
         assertTrue(books.contains("İngilizce"))
         assertTrue(books.contains("Felsefe"))
         assertTrue(books.contains("Din Kültürü ve Ahlak Bilgisi"))
+        assertTrue(books.contains("Peygamberimizin Hayatı"))
+        assertTrue(books.contains("Kur'an-ı Kerim"))
+        assertTrue(books.contains("Siyer"))
 
         val ids = kGrade10AnswerBank.map { it.id }
         assertEquals(ids.size, ids.toSet().size, "Hazır cevap kimlikleri benzersiz olmalı")
         for (answer in kGrade10AnswerBank) {
-            assertFalse(answer.custom, "Hazır cevaplar ÖTS özgün olarak işaretlenmeli")
+            assertFalse(answer.custom, "Hazır kitap cevapları custom=false olmalı")
             assertTrue(answer.book.isNotBlank())
             assertTrue(answer.unit.isNotBlank())
             assertTrue(answer.page.isNotBlank())
@@ -81,13 +84,13 @@ class BookAnswersTest {
         assertTrue(math.isNotEmpty())
         assertTrue(math.all { it.book == "Matematik" })
 
-        val caseInsensitive = filterBookAnswers(all, "OLASILIK")
-        assertTrue(caseInsensitive.any { it.book == "Matematik" && it.unit.contains("Olasılık") })
+        val caseInsensitive = filterBookAnswers(all, "FELSEFE")
+        assertTrue(caseInsensitive.any { it.book == "Felsefe" })
 
         val withDotlessI = filterBookAnswers(all, "fizik")
         assertTrue(withDotlessI.any { it.book == "Fizik" })
 
-        val byAnswer = filterBookAnswers(all, "C(5,2)")
+        val byAnswer = filterBookAnswers(all, "Pisagor")
         assertTrue(byAnswer.any { it.book == "Matematik" })
 
         val unmatched = filterBookAnswers(all, "bu metin hiçbir cevapta yok", "Matematik")
