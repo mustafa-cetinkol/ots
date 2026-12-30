@@ -952,7 +952,7 @@ private fun BookAnswerCard(item: BookAnswer) {
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                if (item.custom) "Kendi cevabım" else "ÖTS özgün",
+                                if (item.custom) "Kendi cevabım" else "Evvel Cevap",
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 11.sp,
                                     color = scheme.onSurfaceVariant,
